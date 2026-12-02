@@ -1,4 +1,5 @@
 import { Brand } from "@/components/Brand";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { Mascot } from "@/components/mascots/Mascot";
 
 /** Sign-in and sign-up: a welcoming illustrated panel with Coco waving hello (ADR 0003). */
@@ -22,6 +23,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <Mascot name="coco" mood="excited" pose="wave" className="mb-2 w-28 lg:hidden" />
           <div className="w-full max-w-md">{children}</div>
         </main>
+        <footer className="flex justify-center px-4 pb-6 text-sm text-muted">
+          <LegalLinks />
+        </footer>
       </div>
     </div>
   );

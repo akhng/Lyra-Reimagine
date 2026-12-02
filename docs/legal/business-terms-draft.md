@@ -2,6 +2,8 @@
 
 > **Draft for legal review. Not legal advice.** Prepared to match how the product works (ADR 0004). Have an Australian lawyer review it before publishing, particularly the ACL, GST, privacy and limitation-of-liability clauses. Replace the placeholders in [brackets].
 
+> **Published in the app at /terms/business (`apps/pet/src/components/legal/BusinessTerms.tsx`).** Sections are renumbered there (6A became 7, and so on). Change both together.
+
 These terms are between [PLATFORM LEGAL NAME] (ABN [ABN]) ("**Lyra Pet**", "**we**") and the business that creates a Lyra Pet account ("**you**", the "**Salon**").
 
 ## 1. The service

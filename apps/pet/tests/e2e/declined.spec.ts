@@ -51,9 +51,19 @@ test("a declined request shows up live on the pet owner's home and by email", as
 
     // The pet owner is on their home page, subscribed to live updates.
     await signIn(page, customerEmail, PASSWORD);
-    const subscribed = page.waitForEvent("websocket").then((ws) =>
-      ws.waitForEvent("framereceived", { predicate: (f) => typeof f.payload === "string" && f.payload.includes("phx_reply") && f.payload.includes("postgres_changes") && f.payload.includes('"ok"'), timeout: 20_000 }),
-    );
+    // Watch every socket the page opens: the first one can belong to the page being left behind
+    // (sign-in lands on /me too), which closes before it ever confirms the subscription.
+    const subscribed = new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("no live subscription confirmed within 20s")), 20_000);
+      page.on("websocket", (ws) =>
+        ws.on("framereceived", (f) => {
+          if (typeof f.payload === "string" && f.payload.includes("phx_reply") && f.payload.includes("postgres_changes") && f.payload.includes('"ok"')) {
+            clearTimeout(timer);
+            resolve();
+          }
+        }),
+      );
+    });
     await page.goto("/me");
     const main = page.getByRole("main");
     await expect(main.getByRole("heading", { name: "Welcome back, Sam!" })).toBeVisible();

@@ -15,6 +15,18 @@ const optional = z
 const cleaned = z.string().transform((v) => v.trim().replace(/^["']|["']$/g, "").trim());
 const key = cleaned.pipe(z.string().min(20));
 
+/** Optional value that, when set, must match a pattern (after cleaning). */
+const optionalMatching = (pattern: RegExp, message: string) =>
+  optional.pipe(z.string().transform((v) => v.trim().replace(/^["']|["']$/g, "").trim()).pipe(z.string().regex(pattern, message)).optional());
+
+/** SHA-256 signing-certificate fingerprints, comma-separated, as Play Console shows them (AA:BB:…). */
+const FINGERPRINT = /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/;
+const fingerprints = optional.transform((v, ctx) => {
+  const list = (v ?? "").split(",").map((f) => f.trim().toUpperCase()).filter(Boolean);
+  for (const f of list) if (!FINGERPRINT.test(f)) ctx.addIssue({ code: "custom", message: `"${f}" is not a SHA-256 fingerprint (AA:BB:… with 32 pairs)` });
+  return list;
+});
+
 const supabaseUrl = cleaned.transform((v) => v.replace(/\/+$/, "")).pipe(z.string()).superRefine((value, ctx) => {
   let url: URL;
   try {
@@ -64,6 +76,14 @@ export const serverSchema = clientSchema.extend({
   PLATFORM_ABN: optional,
   /** Privacy and support contact shown in the Privacy Policy and terms. */
   PLATFORM_CONTACT_EMAIL: optional,
+  /**
+   * Mobile apps (ADR 0010). The Android app's package name and signing-certificate fingerprints
+   * (Play Console → App integrity) for /.well-known/assetlinks.json, and the iOS app's
+   * "TEAMID.bundle.id" for /.well-known/apple-app-site-association. Unset until the apps exist.
+   */
+  ANDROID_APP_PACKAGE: optionalMatching(/^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$/, "must be a package name like au.lyrapet.app"),
+  ANDROID_APP_SHA256: fingerprints,
+  IOS_APP_ID: optionalMatching(/^[A-Z0-9]{10}\.[A-Za-z0-9.-]+$/, "must be TEAMID.bundle.id, e.g. ABCDE12345.au.lyrapet.app"),
 });
 
 export type ClientEnv = z.infer<typeof clientSchema>;

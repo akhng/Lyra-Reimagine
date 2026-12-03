@@ -101,6 +101,15 @@ Salons connect their own Stripe account (Connect, direct charges). When a listed
 - State changes only through definer functions. The service role runs them after Stripe confirms; the requester runs `record_checkout`, which sets the amount and fee from the request.
 - Manage Payments (`/b/<slug>/payments`, in the main menu for owners and managers; the old `/settings/payments` redirects): connect, fee explanation, monthly statement, and a tax invoice for the fees (`PLATFORM_LEGAL_NAME`, `PLATFORM_ABN`), issued on the 1st of the following month with its invoice number and date of issue (`features/payments/invoice.ts`).
 
+## Scheduled maintenance (ADR 0008)
+
+Every 15 minutes, a private Vercel Schedules function (`app/api/jobs/maintenance`, configured in `apps/pet/vercel.json`) runs `features/jobs/service.ts`:
+1. `tidy_all_booking_requests()` expires overdue requests and lapsed drafts for every business (service role only; the logic is shared with `tidy_booking_requests` through `tidy_requests_internal`).
+2. `processRefunds()` sends due refunds to Stripe.
+3. `processEmailOutbox()` sends waiting emails.
+
+Page loads still do the same work, and every step is safe to repeat.
+
 ## Private messages (ADR 0005)
 
 Pet owners message a salon from its listing, with or without a booking.

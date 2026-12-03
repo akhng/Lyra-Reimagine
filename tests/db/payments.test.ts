@@ -183,3 +183,24 @@ describe("free first 3 months (ADR 0007)", () => {
     expect((await olivia.from("businesses").update({ created_at: new Date().toISOString() }).eq("id", PAWS)).error).not.toBeNull();
   });
 });
+
+describe("scheduled maintenance (ADR 0008)", () => {
+  it("expires a paid request the salon ignored and makes its refund due, without anyone opening a page", async () => {
+    const id = await submit(13);
+    expect((await owner.rpc("record_checkout", { p_request: id, p_session: "cs_test_m1", p_fee_bps: 500 })).error).toBeNull();
+    await admin.rpc("mark_payment_paid", { p_session: "cs_test_m1", p_intent: "pi_test_m1" });
+    expect(await reqStatus(id)).toBe("awaiting_review");
+    // The requested time passes and nobody from the salon logs in.
+    await admin.from("booking_requests").update({ preferred_start: new Date(Date.now() - 3_600_000).toISOString() }).eq("id", id);
+
+    expect((await admin.rpc("tidy_all_booking_requests")).error).toBeNull();
+    expect(await reqStatus(id)).toBe("expired");
+    expect(await payment(id)).toMatchObject({ status: "refund_due" });
+  });
+
+  it("can only be run by the server", async () => {
+    expect((await owner.rpc("tidy_all_booking_requests")).error).not.toBeNull();
+    expect((await olivia.rpc("tidy_all_booking_requests")).error).not.toBeNull();
+    expect((await olivia.rpc("tidy_requests_internal", { p_business: PAWS, p_requester: null } as never)).error).not.toBeNull();
+  });
+});

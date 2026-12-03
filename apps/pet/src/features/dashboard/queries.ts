@@ -1,8 +1,10 @@
 import "server-only";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 import type { BusinessContext } from "@lyra/platform/tenancy/context";
+import { can } from "@lyra/platform/tenancy/roles";
 import { searchCustomers } from "@/features/customers/queries";
 import { segmentsFor } from "@/features/customers/schemas";
+import { CLOSE_LOOKBACK_DAYS, needsClosing } from "@/features/scheduling/closing";
 import { appointmentsBetween, type CalendarAppointment } from "@/features/scheduling/queries";
 import { addDays, fromLocal, hhmmToMinutes, isoWeekday, toLocal } from "@/features/scheduling/time";
 import { listTeam } from "@/features/team/queries";
@@ -20,7 +22,9 @@ export type DashboardData = {
   groomers: Array<{ id: string; name: string; until: string | null; off: boolean }>;
   customers: { total: number; newThisMonth: number; due: number; pets: number };
   services: { active: number; top: Array<{ name: string; count: number }> };
-  revenue: { thisWeekCents: number; lastWeekCents: number; completedThisWeek: number };
+  revenue: { thisWeekCents: number; lastWeekCents: number; completedThisWeek: number; notClosedThisWeek: number };
+  /** Finished but not marked completed or no-show; front desk sees all, a groomer their own. */
+  toClose: CalendarAppointment[];
   metrics: BusinessMetrics;
   awards: Record<string, string>;
   reviews: { count: number; average: number | null; latest: { rating: number; comment: string | null; petName: string } | null };
@@ -31,7 +35,7 @@ export type DashboardData = {
 const startOf = (date: string, tz: string) => new Date(fromLocal(date, 0, tz)).toISOString();
 
 export async function getDashboard(ctx: BusinessContext): Promise<DashboardData> {
-  const { business, userId } = ctx;
+  const { business, userId, role } = ctx;
   const tz = business.timezone;
   const db = await createSupabaseServerClient();
   const today = localDate(tz);
@@ -40,11 +44,12 @@ export async function getDashboard(ctx: BusinessContext): Promise<DashboardData>
   const nowIso = new Date().toISOString();
   await db.rpc("tidy_booking_requests", { p_business: business.id });
 
-  const [pending, layoutRow, todays, upcoming, team, hours, timeOff, directory, pets, services, bookedServices, completedRows, onlineCount, groomCount] = await Promise.all([
+  const [pending, layoutRow, todays, upcoming, recent, team, hours, timeOff, directory, pets, services, bookedServices, completedRows, onlineCount, groomCount] = await Promise.all([
     db.from("booking_requests").select("id, created_at, pets!booking_requests_pet_id_business_id_fkey(name)").eq("business_id", business.id).in("status", ["awaiting_review", "open"]).order("created_at").limit(50),
     db.from("dashboard_layouts").select("layout").eq("business_id", business.id).eq("user_id", userId).maybeSingle(),
     appointmentsBetween(business.id, startOf(today, tz), startOf(addDays(today, 1), tz)),
     appointmentsBetween(business.id, nowIso, startOf(addDays(today, 30), tz)),
+    appointmentsBetween(business.id, startOf(addDays(today, -CLOSE_LOOKBACK_DAYS), tz), nowIso),
     listTeam(business.id),
     db.from("staff_hours").select("member_id, starts, ends").eq("business_id", business.id).eq("weekday", weekday),
     db.from("staff_time_off").select("member_id").eq("business_id", business.id).lte("starts_at", nowIso).gt("ends_at", nowIso),
@@ -77,6 +82,10 @@ export async function getDashboard(ctx: BusinessContext): Promise<DashboardData>
   const thisWeekFrom = startOf(addDays(today, -6), tz);
   const thisWeekTo = startOf(addDays(today, 1), tz);
 
+  const me = team.find((m) => m.userId === userId)?.id;
+  const nowMs = Date.parse(nowIso);
+  const toClose = recent.filter((a) => needsClosing(a, nowMs) && (can(role, "appointments.manage") || a.groomerId === me));
+
   const counts = new Map<string, number>();
   for (const s of bookedServices.data ?? []) {
     const appt = s.appointments as unknown as { status: string } | null;
@@ -91,7 +100,8 @@ export async function getDashboard(ctx: BusinessContext): Promise<DashboardData>
     groomers,
     customers: { total: directory.length, newThisMonth: directory.filter((c) => c.created_at.slice(0, 10) >= monthStart).length, due: segments.filter((s) => s.includes("due")).length, pets: pets.count ?? 0 },
     services: { active: services.count ?? 0, top: [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, count]) => ({ name, count })) },
-    revenue: { thisWeekCents: sumBetween(thisWeekFrom, thisWeekTo), lastWeekCents: sumBetween(startOf(addDays(today, -13), tz), thisWeekFrom), completedThisWeek: completed.filter((a) => a.starts_at >= thisWeekFrom && a.starts_at < thisWeekTo).length },
+    revenue: { thisWeekCents: sumBetween(thisWeekFrom, thisWeekTo), lastWeekCents: sumBetween(startOf(addDays(today, -13), tz), thisWeekFrom), completedThisWeek: completed.filter((a) => a.starts_at >= thisWeekFrom && a.starts_at < thisWeekTo).length, notClosedThisWeek: toClose.filter((a) => a.startsAt >= thisWeekFrom).length },
+    toClose,
     metrics: { completed: completed.length, happyPets: new Set(completed.map((a) => a.pet_id)).size, loyalCustomers: [...visits.values()].filter((n) => n >= 3).length, onlineBookings: onlineCount.count ?? 0, groomRecords: groomCount.count ?? 0, fiveStarReviews: reviewData.average !== null && reviewData.average >= 4.8 ? reviewData.count : Math.min(reviewData.count, 9) },
     awards: Object.fromEntries(awards),
     reviews: { count: reviewData.count, average: reviewData.average, latest: reviewData.reviews[0] ? { rating: reviewData.reviews[0].rating, comment: reviewData.reviews[0].comment, petName: reviewData.reviews[0].petName } : null },

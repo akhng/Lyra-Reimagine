@@ -7,7 +7,7 @@ import { moveAppointmentAction } from "@/features/scheduling/actions";
 import { STATUS_LABEL, type AppointmentStatus } from "@/features/scheduling/schemas";
 import { fromLocal, minutesToHhmm } from "@/features/scheduling/time";
 
-export type GridAppointment = { id: string; columnKey: string; groomerId: string; date: string; startMin: number; serviceEndMin: number; blockEndMin: number; status: AppointmentStatus; title: string; detail: string; online: boolean };
+export type GridAppointment = { id: string; columnKey: string; groomerId: string; date: string; startMin: number; serviceEndMin: number; blockEndMin: number; status: AppointmentStatus; title: string; detail: string; online: boolean; needsClosing: boolean };
 export type GridColumn = { key: string; label: string; date: string; groomerId: string; workingWindows: Array<[number, number]> };
 
 const SLOT = 15;
@@ -98,15 +98,16 @@ export function CalendarGrid({ slug, timeZone, columns, appointments, startMin, 
                     onDragEnd={() => setDragging(null)}
                     className={cn(
                       "absolute inset-x-1 overflow-hidden rounded-lg border-l-4 px-2 py-1 text-xs shadow-sm transition-shadow hover:shadow-md focus-visible:z-20",
-                      a.status === "completed" ? "border-success bg-success-tint" : a.status === "in_progress" || a.status === "checked_in" ? "border-warning bg-warning-tint" : "border-primary bg-primary-tint",
+                      a.needsClosing ? "border-coral bg-coral-tint" : a.status === "completed" ? "border-success bg-success-tint" : a.status === "in_progress" || a.status === "checked_in" ? "border-warning bg-warning-tint" : "border-primary bg-primary-tint",
                       dragging === a.id && "opacity-60",
                     )}
                     style={{ top: (a.startMin - startMin) * PX_PER_MIN, height: Math.max(22, (a.serviceEndMin - a.startMin) * PX_PER_MIN) }}
-                    aria-label={`${minutesToHhmm(a.startMin)}–${minutesToHhmm(a.serviceEndMin)} ${a.title}, ${STATUS_LABEL[a.status]}${a.online ? ", booked online" : ""}`}
+                    aria-label={`${minutesToHhmm(a.startMin)}–${minutesToHhmm(a.serviceEndMin)} ${a.title}, ${STATUS_LABEL[a.status]}${a.online ? ", booked online" : ""}${a.needsClosing ? ", finished, not marked completed" : ""}`}
                   >
                     <span className="block font-semibold text-text tabular">
                       {minutesToHhmm(a.startMin)} {a.title}
                     </span>
+                    {a.needsClosing ? <span className="block font-semibold text-coral-text">Mark completed</span> : null}
                     <span className="block truncate text-muted">{a.detail}</span>
                   </Link>
                 ))}

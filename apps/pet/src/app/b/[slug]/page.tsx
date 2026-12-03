@@ -6,6 +6,7 @@ import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 import { requireBusiness } from "@lyra/platform/tenancy/context";
 import { Board, type TileView } from "@/components/dashboard/Board";
 import { Greeting } from "@/components/dashboard/Greeting";
+import { CloseAppointments } from "@/components/scheduling/CloseAppointments";
 import { AchievementsTile, CustomersTile, GroomersTile, LoyaltyTile, RequestsTile, RevenueTile, ReviewsTile, ServicesTile, TodayTile } from "@/components/dashboard/TileContents";
 import { allowedTiles, type TileId } from "@/features/dashboard/layout";
 import { getDashboard } from "@/features/dashboard/queries";
@@ -29,6 +30,9 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
     db.from("booking_policies").select("online_enabled").eq("business_id", business.id).maybeSingle(),
   ]);
   const tz = business.timezone;
+  const when = (iso: string) => new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz }).format(new Date(iso));
+  const toClose = d.toClose.map((a) => ({ id: a.id, status: a.status, title: `${a.petName} · ${a.customerName}`, when: `${when(a.startsAt)} · ${d.teamNames[a.groomerId] ?? "a team member"}` }));
+  const oldest = d.toClose[0] ? new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(d.toClose[0].startsAt)) : null;
   const all: Record<TileId, TileView> = {
     today: { title: "Today's appointments", href: `/b/${slug}/calendar`, action: "Open calendar", tint: "bg-primary-tint", node: <TodayTile d={d} slug={slug} tz={tz} /> },
     requests: { title: "Booking requests", href: `/b/${slug}/requests`, action: d.pendingRequests.length ? "Review requests" : "Open requests", tint: "bg-coral-tint", node: <RequestsTile d={d} slug={slug} tz={tz} /> },
@@ -70,6 +74,7 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
         </ul>
       </Card>
       )}
+      {toClose.length ? <CloseAppointments slug={slug} items={toClose} calendarHref={`/b/${slug}/calendar${oldest ? `?date=${oldest}` : ""}`} /> : null}
       <Board slug={slug} initial={d.layout} tiles={tiles} />
     </div>
   );

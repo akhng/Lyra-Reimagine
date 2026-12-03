@@ -8,9 +8,10 @@ import { PageHeader } from "@/components/PageHeader";
 import { CalendarGrid, type GridAppointment, type GridColumn } from "@/components/scheduling/CalendarGrid";
 import { MonthGrid } from "@/components/scheduling/MonthGrid";
 import { STATUS_TONE } from "@/components/scheduling/status";
+import { needsClosing } from "@/features/scheduling/closing";
 import { appointmentsBetween, schedulingSetup } from "@/features/scheduling/queries";
 import { STATUS_LABEL } from "@/features/scheduling/schemas";
-import { addDays, fromLocal, hhmmToMinutes, isoWeekday, localToday, minutesToHhmm, toLocal } from "@/features/scheduling/time";
+import { addDays, fromLocal, hhmmToMinutes, isoWeekday, localToday, minutesToHhmm, nowMs, toLocal } from "@/features/scheduling/time";
 import { listTeam } from "@/features/team/queries";
 import { param } from "@/lib/params";
 import { Mascot } from "@/components/mascots/Mascot";
@@ -53,13 +54,14 @@ export default async function CalendarPage({ params, searchParams }: { params: P
   } else {
     columns = weekGroomer ? days.map((d) => ({ key: d, label: dayLabel(d, { weekday: "short", day: "numeric", month: "short" }), date: d, groomerId: weekGroomer.id, workingWindows: staffOn(weekGroomer.id, d) })) : [];
   }
+  const now = nowMs();
   const gridAppts: GridAppointment[] = appts
     .filter((a) => view === "day" || a.groomerId === weekGroomer?.id)
     .map((a) => {
       const s = toLocal(Date.parse(a.startsAt), zone);
       const e = toLocal(Date.parse(a.serviceEndsAt), zone);
       const b = toLocal(Date.parse(a.endsAt), zone);
-      return { id: a.id, columnKey: view === "day" ? a.groomerId : s.date, groomerId: a.groomerId, date: s.date, startMin: s.minutes, serviceEndMin: e.date === s.date ? e.minutes : 24 * 60, blockEndMin: b.date === s.date ? b.minutes : 24 * 60, status: a.status, title: `${a.petName} · ${a.customerName}`, detail: a.services.join(", "), online: a.source === "online" };
+      return { id: a.id, columnKey: view === "day" ? a.groomerId : s.date, groomerId: a.groomerId, date: s.date, startMin: s.minutes, serviceEndMin: e.date === s.date ? e.minutes : 24 * 60, blockEndMin: b.date === s.date ? b.minutes : 24 * 60, status: a.status, title: `${a.petName} · ${a.customerName}`, detail: a.services.join(", "), online: a.source === "online", needsClosing: needsClosing(a, now) };
     });
   const bounds = [
     ...setup.locationHours.filter((h) => h.locationId === location?.id).flatMap((h) => [hhmmToMinutes(h.opens), hhmmToMinutes(h.closes)]),
@@ -151,7 +153,7 @@ export default async function CalendarPage({ params, searchParams }: { params: P
                           <span className="block truncate font-medium">{a.petName} · {a.customerName}</span>
                           <span className="block truncate text-xs text-muted">{[groomerFor(a.groomerId), a.services.join(", ")].filter(Boolean).join(" · ")}</span>
                         </span>
-                        <Badge tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</Badge>
+                        {needsClosing(a, now) ? <Badge tone="warning">Mark completed</Badge> : <Badge tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</Badge>}
                       </Link>
                     </li>
                   );

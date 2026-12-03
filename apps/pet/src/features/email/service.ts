@@ -70,3 +70,23 @@ export async function processEmailOutbox(limit = 20): Promise<number> {
   if (sent) logger.info({ sent }, "emails sent");
   return sent;
 }
+
+/**
+ * Sends one email straight away, to an address that may not have an account yet (a staff
+ * invitation, ADR 0012). Not queued: the content can include a one-time link that must never be
+ * stored. Returns whether it was sent; never throws, never logs the address.
+ */
+export async function sendDirectEmail(to: string, kind: string, data: EmailData, idempotencyKey: string): Promise<boolean> {
+  const provider = emailProvider();
+  if (!provider) return false;
+  const env = serverEnv();
+  const email = renderEmail(kind, data, { appUrl: env.APP_URL });
+  if (!email) return false;
+  try {
+    await provider.send({ ...email, from: env.EMAIL_FROM, to, idempotencyKey });
+    return true;
+  } catch (e) {
+    logger.warn({ kind, err: e instanceof Error ? e.message.slice(0, 80) : "unknown" }, "direct email failed");
+    return false;
+  }
+}

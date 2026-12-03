@@ -19,6 +19,10 @@ export type EmailData = NotificationData & {
   estimateFrom?: boolean;
   paid?: boolean;
   cancellationHours?: number;
+  // Staff invitation
+  roleLabel?: string;
+  inviterName?: string | null;
+  inviteUrl?: string;
 };
 export type RenderedEmail = { subject: string; text: string; html: string };
 type Opts = { appUrl: string; firstName?: string | null };
@@ -63,6 +67,20 @@ export function renderEmail(kind: string, d: EmailData, opts: Opts): RenderedEma
         ...(d.refund ? [{ text: "You've been refunded in full, including the service fee. Refunds usually reach your card within 5 to 10 business days." }] : []),
       ],
       { href: link, label: "See your request", intro: "You can ask for another time or try a different salon" },
+    );
+  }
+
+  if (kind === "staff_invitation" && d.inviteUrl) {
+    const team = d.businessName ?? "a grooming business";
+    return build(
+      `${d.inviterName ? `${d.inviterName} invited you` : "You're invited"} to join ${team} on Lyra Pet`,
+      opts,
+      [
+        { text: `${d.inviterName ?? team} has invited you to join ${team} on Lyra Pet${d.roleLabel ? ` as ${d.roleLabel.toLowerCase()}` : ""}.` },
+        { text: "Sign in or create a free account with this email address to join. The link works for 7 days." },
+        { text: "Weren't expecting this? You can ignore this email." },
+      ],
+      { href: d.inviteUrl, label: "Join the team", intro: "Open your invitation" },
     );
   }
 

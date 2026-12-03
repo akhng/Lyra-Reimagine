@@ -23,7 +23,8 @@ export async function signUpAction(_prev: AuthState, form: FormData): Promise<Au
   const { error } = await db.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: { data: { full_name: parsed.data.fullName, intent }, emailRedirectTo: `${serverEnv().APP_URL}/auth/callback?next=/home` },
+    // After confirming, back to where they started (an invite link), else home.
+    options: { data: { full_name: parsed.data.fullName, intent }, emailRedirectTo: `${serverEnv().APP_URL}/auth/callback?next=${encodeURIComponent(safeNextPath(String(form.get("next") ?? "")))}` },
   });
   if (error) {
     // Codes and statuses only — never the email address.
@@ -48,8 +49,10 @@ export async function signInAction(_prev: AuthState, form: FormData): Promise<Au
   redirect(safeNextPath(String(form.get("next") ?? "")));
 }
 
-export async function signOutAction() {
+/** Signs out; an optional `next` (e.g. an invite link) is kept for signing back in. */
+export async function signOutAction(form?: FormData) {
   const db = await createSupabaseServerClient();
   await db.auth.signOut();
-  redirect("/login");
+  const next = form?.get("next");
+  redirect(typeof next === "string" && next ? `/login?next=${encodeURIComponent(safeNextPath(next))}` : "/login");
 }

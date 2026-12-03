@@ -4,7 +4,7 @@
  * without touching stored rows, and the same text can later go out by email
  * or SMS.
  */
-export type NotificationData = { key?: string; points?: number; count?: number; rating?: number; requestId?: string; businessName?: string; businessSlug?: string; timezone?: string; petName?: string; startsAt?: string | null; groomerName?: string | null; appointmentId?: string | null; services?: string[]; conversationId?: string; customerName?: string; refund?: boolean };
+export type NotificationData = { key?: string; points?: number; count?: number; rating?: number; requestId?: string; businessName?: string; businessSlug?: string; timezone?: string; petName?: string; startsAt?: string | null; groomerName?: string | null; appointmentId?: string | null; services?: string[]; conversationId?: string; customerName?: string; refund?: boolean; memberName?: string; role?: string };
 export type Rendered = { title: string; body: string; mascot: "coco" | "mochi" | "biscuit" | "luna"; mood: "happy" | "excited" | "curious" | "proud" | "sleepy" };
 
 export function when(iso: string | null | undefined, tz = "Australia/Melbourne"): string | null {
@@ -35,6 +35,8 @@ export function renderNotification(kind: string, d: NotificationData): Rendered 
       return { title: `${salon} couldn't take ${pet}'s request`, body: "You can ask for another time or try a different salon.", mascot: "luna", mood: "sleepy" };
     case "request_expired":
       return { title: `${pet}'s request expired`, body: `The requested time passed before ${salon} could confirm it.`, mascot: "luna", mood: "sleepy" };
+    case "invitation_accepted":
+      return { title: `${d.memberName ?? "Someone"} joined the team`, body: `They accepted your invitation${d.role ? ` as ${d.role === "receptionist" ? "front desk" : d.role}` : ""}.`, mascot: "coco", mood: "happy" };
     case "business_closed":
       return { title: `${salon} has closed`, body: `${pet}'s upcoming groom is cancelled${d.refund ? " and you've been refunded in full" : ""}. You can book with another salon.`, mascot: "luna", mood: "sleepy" };
     case "request_cancelled_by_salon":

@@ -83,3 +83,17 @@ describe("salon closed email", () => {
     expect(renderEmail("business_closed", { ...d, refund: true }, opts)?.text).toContain("You've been refunded in full");
   });
 });
+
+describe("staff invitation email", () => {
+  const d = { businessName: "Paws & Co", roleLabel: "Groomer", inviterName: "Olive", inviteUrl: "https://lyrapet.test/invite/abc" };
+  it("says who invited them, to what and as what, and links to the invitation", () => {
+    const e = renderEmail("staff_invitation", d, { appUrl: "https://lyrapet.test" });
+    expect(e?.subject).toBe("Olive invited you to join Paws & Co on Lyra Pet");
+    expect(e?.text).toContain("Hi there,");
+    expect(e?.text).toContain("Olive has invited you to join Paws & Co on Lyra Pet as groomer.");
+    expect(e?.text).toContain("https://lyrapet.test/invite/abc");
+  });
+  it("sends nothing without a link", () => {
+    expect(renderEmail("staff_invitation", { ...d, inviteUrl: undefined }, { appUrl: "https://lyrapet.test" })).toBeNull();
+  });
+});

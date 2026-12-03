@@ -12,15 +12,18 @@ function FormError({ state }: { state: AuthState }) {
   ) : null;
 }
 
-export function SignUpForm() {
+/** `next` returns them there after confirming their email; an invite link (ADR 0012) skips the "I am…" choice. */
+export function SignUpForm({ next = "/home" }: { next?: string }) {
   const [state, action, pending] = useActionState(signUpAction, undefined);
+  const invited = next.startsWith("/invite/");
   return (
     <Card className="p-8">
       <h1 className="font-display text-2xl font-bold">Create your account</h1>
-      <p className="mt-1 text-sm text-muted">For pet owners booking grooms, and for grooming businesses.</p>
+      <p className="mt-1 text-sm text-muted">{invited ? "Use the email address your invitation was sent to." : "For pet owners booking grooms, and for grooming businesses."}</p>
       <form action={action} className="mt-6 flex flex-col gap-4" noValidate>
         <FormError state={state} />
-        <fieldset className="grid grid-cols-2 gap-2">
+        <input type="hidden" name="next" value={next} />
+        {invited ? <input type="hidden" name="intent" value="owner" /> : <fieldset className="grid grid-cols-2 gap-2">
           <legend className="mb-1.5 text-sm font-medium text-text">I am…</legend>
           {[
             { value: "owner", title: "A pet owner", body: "Book grooms and keep pet profiles" },
@@ -32,7 +35,7 @@ export function SignUpForm() {
               <span className="text-xs text-muted">{o.body}</span>
             </label>
           ))}
-        </fieldset>
+        </fieldset>}
         <FormField id="fullName" label="Your name" error={state?.fields?.fullName}>
           {(p) => <Input {...p} name="fullName" autoComplete="name" required />}
         </FormField>
@@ -63,7 +66,7 @@ export function SignUpForm() {
       </form>
       <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-primary-text hover:underline">
+        <Link href={next === "/home" ? "/login" : `/login?next=${encodeURIComponent(next)}`} className="font-medium text-primary-text hover:underline">
           Sign in
         </Link>
       </p>
@@ -92,7 +95,7 @@ export function SignInForm({ next, linkError }: { next: string; linkError: boole
       </form>
       <p className="mt-6 text-center text-sm text-muted">
         New to Lyra Pet?{" "}
-        <Link href="/signup" className="font-medium text-primary-text hover:underline">
+        <Link href={next === "/home" ? "/signup" : `/signup?next=${encodeURIComponent(next)}`} className="font-medium text-primary-text hover:underline">
           Create an account
         </Link>
       </p>

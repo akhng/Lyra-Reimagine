@@ -84,7 +84,24 @@ test("a pet owner pays at booking; declining refunds them", async ({ page }, inf
     await expect(main.getByText("$4.75").first()).toBeVisible();
     await expect(main.getByText("Includes GST of")).toBeVisible();
     await expect(main.getByText("$0.43")).toBeVisible();
+    // This month isn't over, so it's "fees so far"; the tax invoice is issued on the 1st of next month.
+    await expect(main.getByRole("heading", { name: /^Fees so far · / })).toBeVisible();
+    await expect(main.getByText(/Your tax invoice for .+ is issued on 1 /)).toBeVisible();
     await noSeriousViolations(page);
+    // Last month's statement is final: a tax invoice with its number and date of issue.
+    const now = new Date();
+    const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15)).toISOString();
+    const thisMonthFirst = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const issuedOn = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(thisMonthFirst);
+    const paidAt = (await db.from("payments").select("created_at").eq("business_id", biz).single()).data?.created_at ?? now.toISOString();
+    await db.from("payments").update({ created_at: lastMonth }).eq("business_id", biz);
+    await page.goto(`/b/${slug}/payments?month=${lastMonth.slice(0, 7)}`);
+    await expect(main.getByRole("heading", { name: /^Tax invoice · / })).toBeVisible();
+    await expect(main.getByText("Date of issue")).toBeVisible();
+    await expect(main.getByText(issuedOn, { exact: true })).toBeVisible();
+    await expect(main.getByText("Lyra Pet Test Pty Ltd")).toBeVisible();
+    await noSeriousViolations(page);
+    await db.from("payments").update({ created_at: paidAt }).eq("business_id", biz);
     await page.goto(`/b/${slug}/requests`);
     await expect(main.getByText("Paid $95.00")).toBeVisible();
     await main.getByRole("button", { name: "Decline", exact: true }).click();

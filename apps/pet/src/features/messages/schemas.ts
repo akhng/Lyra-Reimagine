@@ -11,6 +11,7 @@ export const reportSchema = z.object({ conversationId: z.uuid(), reason: z.strin
 export const MESSAGE_ERRORS: Record<string, string> = {
   not_found: "This conversation isn't available.",
   blocked: "This conversation is blocked, so new messages can't be sent.",
+  business_closed: "This salon has closed, so new messages can't be sent.",
   invalid_message: "Write a message of up to 2,000 characters.",
   rate_limited: "You're sending messages quickly. Please wait a moment and try again.",
   own_business: "That's your own salon. Customers' messages appear under Messages in your business.",

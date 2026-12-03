@@ -19,5 +19,5 @@ export function confirmsEmail(typed: string, email: string): boolean {
 export function deletionBlocker(summary: DeletionSummary): string | null {
   if (summary.soleOwnerOf.length === 0) return null;
   const names = new Intl.ListFormat("en-AU", { type: "conjunction" }).format(summary.soleOwnerOf);
-  return `You're the only owner of ${names}. Contact us to hand the business over or close it, then you can delete your account.`;
+  return `You're the only owner of ${names}. Close it under Settings → Close the business, or contact us to hand it over, then you can delete your account.`;
 }

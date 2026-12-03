@@ -26,7 +26,7 @@ See ADR 0007:
 | `pnpm lint`, `pnpm typecheck`, `pnpm test` (incl. new fee and free-period tests) | pass |
 | `pnpm db:test` payments (7, 2 new: no fee and 5% refused in the first 3 months, 0% refused after; calendar-month clamping; helpers server-only; `created_at` can't be changed) | pass |
 | `pnpm db:test` overall | 84/85 locally; the one failure is a photo upload because the storage service couldn't run here (CI runs it) |
-| `pnpm build`; e2e `payments.spec.ts` and `legal.spec.ts` at 1440/820/390 | see PR |
+| `pnpm build`; e2e `payments.spec.ts` (new salon sees its free period; established salon pays 5%) and `legal.spec.ts` at 1440/820/390 | pass |
 
 ## Before launch
 - Stripe test mode: pay during the free period (no application fee in the Stripe Dashboard), refund it, then repeat for an established salon (5% fee, refunded with the payment).

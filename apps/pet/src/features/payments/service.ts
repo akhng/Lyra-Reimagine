@@ -6,7 +6,7 @@ import { createSupabaseAdminClient } from "@lyra/platform/supabase/admin";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 import { processEmailOutbox } from "@/features/email/service";
 import { fakeProvider } from "./fake";
-import { FEE_BPS } from "./fees";
+import { serviceFee } from "./fees";
 import type { ConnectedAccount, PaymentsProvider } from "./provider";
 import { stripeProvider } from "./stripe";
 
@@ -46,13 +46,20 @@ export async function startCheckout(requestId: string, customerEmail: string | n
   // Customers can't read salons' payment accounts (RLS); the server reads the account id for the request's salon.
   const { data: acct } = await createSupabaseAdminClient().from("payment_accounts").select("stripe_account_id, charges_enabled").eq("business_id", r.business_id).maybeSingle();
   if (!acct?.charges_enabled) return { ok: false, error: "This salon isn't taking online payments right now." };
+  // The salon's current rate (0 during its free period, ADR 0007), from the database, which
+  // record_checkout checks again. Server-only function, for a business read above.
+  const { data: feeBps, error: feeError } = await createSupabaseAdminClient().rpc("service_fee_bps", { p_business: r.business_id });
+  if (feeError || typeof feeBps !== "number") {
+    logger.warn({ requestId: r.id, code: feeError?.code }, "fee rate lookup failed");
+    return { ok: false, error: "We couldn't start the payment. Please try again." };
+  }
   const env = serverEnv();
   const services = [...(r.booking_request_services as Array<{ name: string; position: number }>)].sort((a, b) => a.position - b.position).map((s) => s.name).join(", ");
   const pet = (r.pets as unknown as { name: string } | null)?.name ?? "your pet";
   const session = await provider.createCheckout({
     account: acct.stripe_account_id,
     amountCents: r.estimate_cents,
-    feeCents: Math.round((r.estimate_cents * FEE_BPS) / 10_000),
+    feeCents: serviceFee(r.estimate_cents, feeBps),
     // Stripe Checkout shows the salon's own business name (it's their account).
     description: `${services} for ${pet}`,
     customerEmail,
@@ -60,7 +67,7 @@ export async function startCheckout(requestId: string, customerEmail: string | n
     successUrl: `${env.APP_URL}/me/requests/${r.id}?paid={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${env.APP_URL}/me/requests/${r.id}?cancelled=1`,
   });
-  const { error } = await db.rpc("record_checkout", { p_request: r.id, p_session: session.id, p_fee_bps: FEE_BPS });
+  const { error } = await db.rpc("record_checkout", { p_request: r.id, p_session: session.id, p_fee_bps: feeBps });
   if (error) {
     logger.warn({ requestId: r.id, code: error.code }, "record checkout failed");
     return { ok: false, error: "We couldn't start the payment. Please try again." };
@@ -91,14 +98,14 @@ export async function processRefunds(businessId?: string): Promise<number> {
   const provider = paymentsProvider();
   if (!provider) return 0;
   const admin = createSupabaseAdminClient();
-  let q = admin.from("payments").select("id, stripe_account_id, stripe_payment_intent_id").eq("status", "refund_due").limit(20);
+  let q = admin.from("payments").select("id, stripe_account_id, stripe_payment_intent_id, fee_cents").eq("status", "refund_due").limit(20);
   if (businessId) q = q.eq("business_id", businessId);
   const { data } = await q;
   let n = 0;
   for (const p of data ?? []) {
     if (!p.stripe_payment_intent_id) continue;
     try {
-      const refund = await provider.refund(p.stripe_account_id, p.stripe_payment_intent_id);
+      const refund = await provider.refund(p.stripe_account_id, p.stripe_payment_intent_id, p.fee_cents > 0);
       await admin.rpc("mark_payment_refunded", { p_payment: p.id, p_refund: refund });
       n++;
     } catch (e) {

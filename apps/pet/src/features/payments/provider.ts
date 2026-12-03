@@ -17,6 +17,7 @@ export interface PaymentsProvider {
   getAccount(account: string): Promise<ConnectedAccount>;
   createCheckout(input: CheckoutInput): Promise<CheckoutSession>;
   getCheckout(account: string, sessionId: string): Promise<CheckoutSession>;
-  refund(account: string, paymentIntent: string): Promise<string>;
+  /** `refundFee`: also return Lyra Pet's application fee (false when no fee was taken). */
+  refund(account: string, paymentIntent: string, refundFee: boolean): Promise<string>;
   parseWebhook(body: string, signature: string): WebhookEvent;
 }

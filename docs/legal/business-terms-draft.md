@@ -10,7 +10,7 @@ These terms are between [PLATFORM LEGAL NAME] (ABN [ABN]) ("**Lyra Pet**", "**we
 
 1.1 Lyra Pet provides software for running a pet grooming business, and a marketplace where pet owners ("**Customers**") can find your salon and send booking requests.
 
-1.2 Using Lyra Pet is free. There is no subscription or setup fee. We earn a service fee only on bookings paid through the app (clause 4).
+1.2 Using Lyra Pet is free. There is no subscription or setup fee. We earn a service fee only on bookings paid through the app, and there is no service fee at all for your first 3 months (clause 4).
 
 1.3 You provide the grooming services, and you alone are responsible for them, for your staff, and for your dealings with Customers. Lyra Pet is not a party to the contract between you and a Customer.
 
@@ -34,22 +34,24 @@ These terms are between [PLATFORM LEGAL NAME] (ABN [ABN]) ("**Lyra Pet**", "**we
 
 ## 4. Lyra Pet service fee
 
-4.1 For each booking a Customer pays through Lyra Pet, you pay a service fee of **5% of the amount paid, including GST**.
+4.1 **Free for your first 3 months.** There is no service fee on bookings paid through Lyra Pet during the first 3 months after you create your business account (the "**Introductory Period**"). It ends 3 calendar months after the date your business account was created; Manage Payments shows the date. The fee for a booking depends on when the Customer pays: payments made during the Introductory Period carry no fee, even if the appointment is later. Each business gets one Introductory Period: a new account opened for the same business doesn't start another. (ADR 0007)
 
-4.2 The fee is deducted automatically from each payment, as an application fee through Stripe, at the time of payment. You receive the payment less the service fee and Stripe's fees.
+4.2 **After the Introductory Period,** for each booking a Customer pays through Lyra Pet, you pay a service fee of **5% of the amount paid, including GST**.
 
-4.3 **Refunds.** If a paid booking is refunded in full because:
+4.3 The fee is deducted automatically from each payment, as an application fee through Stripe, at the time of payment. You receive the payment less the service fee and Stripe's fees. Stripe's fees still apply during the Introductory Period (clause 3.5).
+
+4.4 **Refunds.** If a paid booking is refunded in full because:
 - you decline the request,
 - the request expires before it is accepted, or
 - the Customer cancels before the appointment in line with your cancellation policy,
 
-then the service fee is returned to you in full.
+then any service fee charged on it is returned to you in full.
 
-4.4 **No fee on bookings outside the app.** There is no fee on appointments you create yourself, or on bookings paid at your salon.
+4.5 **No fee on bookings outside the app.** There is no fee on appointments you create yourself, or on bookings paid at your salon.
 
-4.5 **Tax invoices.** Each month we provide a tax invoice for the service fees in Settings → Payments, with your statement of payments and refunds.
+4.6 **Tax invoices.** Each month we provide a tax invoice for the service fees in Manage Payments, with your statement of payments and refunds.
 
-4.6 **Changes to the fee.** We may change the fee by giving you at least 30 days' notice. If you don't agree, you can stop taking online payments or close your account before the change takes effect.
+4.7 **Changes to the fee.** We may change the fee by giving you at least 30 days' notice. We won't shorten an Introductory Period that has already started. If you don't agree to a change, you can stop taking online payments or close your account before the change takes effect.
 
 ## 5. Refunds, cancellations and disputes
 
@@ -57,7 +59,7 @@ then the service fee is returned to you in full.
 
 5.2 You must honour the cancellation policy shown on your listing. You must also give Customers the remedies they are entitled to under the Australian Consumer Law, which cannot be excluded.
 
-5.3 You are responsible for chargebacks and disputes on payments to your Stripe account, as set out in Stripe's terms. Where a refund or chargeback relates to a booking, the corresponding service fee is returned.
+5.3 You are responsible for chargebacks and disputes on payments to your Stripe account, as set out in Stripe's terms. Where a refund or chargeback relates to a booking, any service fee charged on it is returned.
 
 ## 6. Your obligations
 

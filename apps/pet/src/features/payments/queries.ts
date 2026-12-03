@@ -1,5 +1,6 @@
 import "server-only";
 import { serverEnv } from "@lyra/platform/env";
+import { createSupabaseAdminClient } from "@lyra/platform/supabase/admin";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 import { paymentsProvider } from "./service";
 
@@ -29,4 +30,15 @@ export async function requestPayments(requestIds: string[]) {
 export function platformDetails() {
   const env = serverEnv();
   return { name: env.PLATFORM_LEGAL_NAME ?? null, abn: env.PLATFORM_ABN ?? null };
+}
+
+/**
+ * When the salon's fee-free first 3 months end (ADR 0007), as an ISO timestamp. The database
+ * function is server-only, so this uses the service role; callers pass a business already
+ * resolved for an owner or manager with requireBusiness.
+ */
+export async function feeFreeUntil(businessId: string): Promise<string | null> {
+  const { data, error } = await createSupabaseAdminClient().rpc("fee_free_until", { p_business: businessId });
+  if (error || typeof data !== "string") return null;
+  return data;
 }

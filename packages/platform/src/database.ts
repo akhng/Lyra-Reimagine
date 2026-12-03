@@ -1232,6 +1232,9 @@ isOneToOne: false
 "evaluate_pet_achievements":
 { Args: { "p_business": string,"p_pet": string }; Returns: undefined
                            },
+"fee_free_until":
+{ Args: { "p_business": string }; Returns: string
+                           },
 "get_booking_by_token":
 { Args: { "p_token": string }; Returns: Json
                            },
@@ -1353,6 +1356,9 @@ isOneToOne: false
                            },
 "send_chat_message":
 { Args: { "p_body": string,"p_conversation": string }; Returns: number
+                           },
+"service_fee_bps":
+{ Args: { "p_business": string }; Returns: number
                            },
 "service_price_for":
 { Args: { "p_breed": string,"p_service": string,"p_size": string }; Returns: number

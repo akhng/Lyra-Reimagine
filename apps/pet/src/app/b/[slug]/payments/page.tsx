@@ -5,8 +5,8 @@ import { logger } from "@lyra/platform/logger";
 import { requireBusiness } from "@lyra/platform/tenancy/context";
 import { PageHeader } from "@/components/PageHeader";
 import { ConnectStripe } from "@/components/payments/ConnectStripe";
-import { FEE_BPS, statementTotals } from "@/features/payments/fees";
-import { monthPayments, paymentAccount, platformDetails } from "@/features/payments/queries";
+import { FEE_BPS, FREE_PERIOD_MONTHS, inFreePeriod, statementTotals } from "@/features/payments/fees";
+import { feeFreeUntil, monthPayments, paymentAccount, platformDetails } from "@/features/payments/queries";
 import { syncAccount } from "@/features/payments/service";
 import { formatAud } from "@/features/services/pricing";
 import { nowMs } from "@/features/scheduling/time";
@@ -45,6 +45,9 @@ export default async function PaymentsSettingsPage({ params, searchParams }: { p
   const month = sp.month && MONTH.test(sp.month) ? sp.month : thisMonth;
   const rows = canSee ? await monthPayments(business.id, month) : [];
   const t = statementTotals(rows);
+  const freeUntil = canSee ? await feeFreeUntil(business.id) : null;
+  const isFree = inFreePeriod(freeUntil, nowMs());
+  const freeUntilLabel = freeUntil ? new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: business.timezone }).format(new Date(freeUntil)) : null;
   const platform = platformDetails();
   const monthLabel = new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-01T00:00:00Z`));
   const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: business.timezone }).format(new Date(iso)) : "—");
@@ -91,7 +94,14 @@ export default async function PaymentsSettingsPage({ params, searchParams }: { p
         <CardTitle id="fees-title">What Lyra Pet charges</CardTitle>
         <ul className="mt-3 flex list-disc flex-col gap-1 pl-5 text-sm text-ink">
           <li>Using Lyra Pet is free. There&apos;s no subscription.</li>
-          <li>A service fee of {FEE_BPS / 100}% (GST included) on bookings paid through the app, e.g. {formatAud(475)} on a {formatAud(9500)} groom.</li>
+          {freeUntilLabel ? (
+            <li className="font-semibold">
+              {isFree ? `No service fee until ${freeUntilLabel}: your first ${FREE_PERIOD_MONTHS} months on Lyra Pet are free.` : `Your first ${FREE_PERIOD_MONTHS} months free ended on ${freeUntilLabel}.`}
+            </li>
+          ) : null}
+          <li>
+            {isFree ? "After that, a" : "A"} service fee of {FEE_BPS / 100}% (GST included) on bookings paid through the app, e.g. {formatAud(475)} on a {formatAud(9500)} groom.
+          </li>
           <li>Stripe&apos;s card processing fees are charged to your Stripe account by Stripe.</li>
           <li>If you decline a request, it expires or the customer cancels, the customer is refunded in full and the service fee is returned to you.</li>
           <li>Appointments you book yourself, or paid at the salon, have no fee.</li>
@@ -158,12 +168,12 @@ export default async function PaymentsSettingsPage({ params, searchParams }: { p
             <table className="w-full text-left">
               <caption className="sr-only">Service fees</caption>
               <tbody className="divide-y divide-border">
-                <tr><th scope="row" className="py-2 font-normal">Lyra Pet service fees, {t.bookings} paid booking{t.bookings === 1 ? "" : "s"} ({FEE_BPS / 100}%)</th><td className="py-2 text-right tabular">{formatAud(t.fees)}</td></tr>
+                <tr><th scope="row" className="py-2 font-normal">Lyra Pet service fees, {t.bookings} paid booking{t.bookings === 1 ? "" : "s"}</th><td className="py-2 text-right tabular">{formatAud(t.fees)}</td></tr>
                 <tr><th scope="row" className="py-2 font-normal text-muted">Includes GST of</th><td className="py-2 text-right tabular text-muted">{formatAud(t.feesGst)}</td></tr>
                 <tr><th scope="row" className="py-2 font-bold">Total (GST inclusive)</th><td className="py-2 text-right font-bold tabular">{formatAud(t.fees)}</td></tr>
               </tbody>
             </table>
-            <p className="text-xs text-muted">Fees were deducted from each payment by Stripe, so nothing is owing. Refunded bookings are excluded.</p>
+            <p className="text-xs text-muted">Fees were deducted from each payment by Stripe, so nothing is owing. Refunded bookings are excluded, and bookings paid during your first {FREE_PERIOD_MONTHS} months have no fee.</p>
           </div>
         )}
       </Card>

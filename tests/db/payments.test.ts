@@ -4,8 +4,9 @@ import type { Database } from "../../packages/platform/src/database";
 import { NED, OLIVIA, PAWS, adminClient, newUser, signedIn } from "./helpers";
 
 /**
- * Payments (ADR 0004): with Stripe connected, requests are drafts until paid
- * in full; the 5% fee comes from the request amount, not the caller; paid
+ * Payments (ADR 0004, ADR 0007): with Stripe connected, requests are drafts until paid
+ * in full; the fee comes from the request amount and the salon's rate (none in its first
+ * 3 months, then 5%), not the caller; paid
  * requests that end are refunded; only the server confirms payments; and
  * payment rows stay private.
  */
@@ -19,6 +20,12 @@ let ownerId = "";
 let other: Db;
 let pet = "";
 let serviceId = "";
+let pawsCreatedAt = "";
+const monthsAgo = (n: number) => {
+  const d = new Date();
+  d.setUTCMonth(d.getUTCMonth() - n);
+  return d.toISOString();
+};
 const TZ = "Australia/Melbourne";
 function melbourne(days: number, hhmm: string): string {
   const base = new Date(Date.now() + days * 86_400_000);
@@ -37,6 +44,10 @@ const reqStatus = async (id: string) => (await admin.from("booking_requests").se
 const payment = async (id: string) => (await admin.from("payments").select("status, amount_cents, fee_cents, refund_reason").eq("request_id", id).order("created_at", { ascending: false }).limit(1).single()).data;
 
 beforeAll(async () => {
+  // The seeded salon was created moments ago, so it's in its free period; the 5% tests run as an
+  // established salon (joined 4 months ago). Restored in afterAll.
+  pawsCreatedAt = (await admin.from("businesses").select("created_at").eq("id", PAWS).single()).data?.created_at ?? new Date().toISOString();
+  await admin.from("businesses").update({ created_at: monthsAgo(4) }).eq("id", PAWS);
   olivia = await signedIn(OLIVIA);
   ned = await signedIn(NED);
   const u = await newUser("pay-owner");
@@ -52,6 +63,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await admin.from("businesses").update({ created_at: pawsCreatedAt }).eq("id", PAWS);
   await admin.from("booking_requests").delete().eq("business_id", PAWS);
   await admin.from("payment_accounts").delete().eq("business_id", PAWS);
   await admin.from("marketplace_profiles").delete().eq("business_id", PAWS);
@@ -136,5 +148,38 @@ describe("with Stripe connected", () => {
       { stripe_checkout_session_id: "cs_test_e2", status: "paid", refund_reason: null },
     ]);
     expect(await reqStatus(id)).toBe("awaiting_review");
+  });
+});
+
+describe("free first 3 months (ADR 0007)", () => {
+  it("takes no fee from a salon in its first 3 months, and refuses the 5% rate then", async () => {
+    await admin.from("businesses").update({ created_at: monthsAgo(1) }).eq("id", PAWS);
+    try {
+      expect((await admin.rpc("service_fee_bps", { p_business: PAWS })).data).toBe(0);
+      const id = await submit(11);
+      expect((await owner.rpc("record_checkout", { p_request: id, p_session: "cs_test_f1", p_fee_bps: 500 })).error?.message).toBe("invalid_fee");
+      expect((await owner.rpc("record_checkout", { p_request: id, p_session: "cs_test_f1", p_fee_bps: 0 })).error).toBeNull();
+      expect(await payment(id)).toMatchObject({ status: "pending", amount_cents: 9500, fee_cents: 0 });
+    } finally {
+      await admin.from("businesses").update({ created_at: monthsAgo(4) }).eq("id", PAWS);
+    }
+    // Once the 3 months are over, the standard 5% applies and a zero fee is refused.
+    expect((await admin.rpc("service_fee_bps", { p_business: PAWS })).data).toBe(500);
+    const id = await submit(12);
+    expect((await owner.rpc("record_checkout", { p_request: id, p_session: "cs_test_f2", p_fee_bps: 0 })).error?.message).toBe("invalid_fee");
+  });
+
+  it("counts calendar months, clamped to the end of a short month, and only the server can ask", async () => {
+    await admin.from("businesses").update({ created_at: "2026-11-30T10:00:00Z" }).eq("id", PAWS);
+    try {
+      expect(Date.parse((await admin.rpc("fee_free_until", { p_business: PAWS })).data as unknown as string)).toBe(Date.parse("2027-02-28T10:00:00Z"));
+    } finally {
+      await admin.from("businesses").update({ created_at: monthsAgo(4) }).eq("id", PAWS);
+    }
+    // Customers and staff can't look up when a salon joined or choose a rate.
+    expect((await owner.rpc("fee_free_until", { p_business: PAWS })).error).not.toBeNull();
+    expect((await olivia.rpc("service_fee_bps", { p_business: PAWS })).error).not.toBeNull();
+    // Members still can't change when their business was created.
+    expect((await olivia.from("businesses").update({ created_at: new Date().toISOString() }).eq("id", PAWS)).error).not.toBeNull();
   });
 });

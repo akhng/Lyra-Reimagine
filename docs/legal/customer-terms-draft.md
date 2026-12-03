@@ -22,7 +22,7 @@ Lyra Pet lets you find salons and send them booking requests. The salon provides
 
 3.2 You pay the salon. Payments are processed securely by Stripe. Lyra Pet never sees or stores your card details.
 
-3.3 Lyra Pet charges you no booking fee. The salon pays Lyra Pet a service fee out of the amount you pay.
+3.3 Lyra Pet charges you no booking fee. The salon may pay Lyra Pet a service fee out of the amount you pay; this never changes your price.
 
 3.4 If the final price at the appointment differs from the estimate (for example, extra time for a matted coat), the salon will explain why, and any difference is settled with the salon.
 

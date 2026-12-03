@@ -1,5 +1,5 @@
 "use client";
-import { CalendarHeart, Home, LogOut, MessageCircle, PawPrint, Store, type LucideIcon } from "lucide-react";
+import { CalendarHeart, CircleUserRound, Home, LogOut, MessageCircle, PawPrint, Store, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
@@ -46,6 +46,10 @@ export function CustomerShell({ children, staff, bell, unreadMessages = 0 }: { c
                 My business
               </Link>
             ) : null}
+            <Link href="/me/account" aria-current={pathname === "/me/account" ? "page" : undefined} className="inline-flex h-11 items-center gap-1 rounded-full px-3 font-semibold text-muted hover:bg-surface-2 hover:text-ink">
+              <CircleUserRound className="size-4" aria-hidden /> <span className="hidden sm:inline">Account</span>
+              <span className="sr-only sm:hidden">Account</span>
+            </Link>
             <form action={signOutAction}>
               <button type="submit" className="inline-flex h-11 items-center gap-1 rounded-full px-3 font-semibold text-muted hover:bg-surface-2 hover:text-ink">
                 <LogOut className="size-4" aria-hidden /> <span className="hidden sm:inline">Sign out</span>

@@ -110,6 +110,18 @@ Every 15 minutes, a private Vercel Schedules function (`app/api/jobs/maintenance
 
 Page loads still do the same work, and every step is safe to repeat.
 
+## Account deletion (ADR 0009)
+
+People delete their own account at `/me/account` (`features/account`). The server action:
+1. checks the typed email;
+2. refuses if they're a business's only owner (`account_deletion_summary`);
+3. removes their `owner-media` photos;
+4. deletes the auth user with the service-role client, using the session's id.
+
+A `before delete` trigger on `auth.users` then cancels requests the customer could still cancel (paid ones are refunded) and suspends staff memberships. Cascades remove the person's own data.
+
+Booking requests, payments and memberships stay with the salon, with `requester_id` and `user_id` set to null. `/delete-account` is the public how-to page for the app stores.
+
 ## Private messages (ADR 0005)
 
 Pet owners message a salon from its listing, with or without a booking.

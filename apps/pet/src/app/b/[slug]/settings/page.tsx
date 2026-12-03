@@ -14,7 +14,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
   const db = await createSupabaseServerClient();
   const [{ data: locations }, { data: team }] = await Promise.all([
     db.from("locations").select("id, name, address_line, suburb, state, postcode, is_mobile").eq("business_id", business.id).is("archived_at", null).order("created_at"),
-    db.from("business_members").select("id, display_name, role, status").eq("business_id", business.id).order("created_at"),
+    // Former members whose account was deleted (ADR 0009) stay for past appointments but aren't the team.
+    db.from("business_members").select("id, display_name, role, status").eq("business_id", business.id).not("user_id", "is", null).order("created_at"),
   ]);
   const { data: details } = await db.from("businesses").select("phone, email").eq("id", business.id).single();
   const canLocations = can(role, "locations.manage");

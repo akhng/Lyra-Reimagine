@@ -265,14 +265,14 @@ isOneToOne: false
                   ]
                 },"booking_requests": {
                   Row: {
-                    "accept_deadline": string | null,"accepted_at": string | null,"accepted_by": string | null,"appointment_id": string | null,"assigned_groomer_id": string | null,"block_minutes": number,"business_id": string,"created_at": string,"customer_id": string,"decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"estimate_cents": number | null,"estimate_from": boolean,"estimate_minutes": number,"id": string,"location_id": string,"notes": string | null,"pet_id": string,"preferred_start": string | null,"requester_id": string,"status": Database["public"]['Enums']["booking_request_status"],"updated_at": string,"windows": NonNullable<Json>
+                    "accept_deadline": string | null,"accepted_at": string | null,"accepted_by": string | null,"appointment_id": string | null,"assigned_groomer_id": string | null,"block_minutes": number,"business_id": string,"created_at": string,"customer_id": string,"decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"estimate_cents": number | null,"estimate_from": boolean,"estimate_minutes": number,"id": string,"location_id": string,"notes": string | null,"pet_id": string,"preferred_start": string | null,"requester_id": string | null,"status": Database["public"]['Enums']["booking_request_status"],"updated_at": string,"windows": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "accept_deadline"?: string | null,"accepted_at"?: string | null,"accepted_by"?: string | null,"appointment_id"?: string | null,"assigned_groomer_id"?: string | null,"block_minutes": number,"business_id": string,"created_at"?: string,"customer_id": string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"estimate_cents"?: number | null,"estimate_from"?: boolean,"estimate_minutes": number,"id"?: string,"location_id": string,"notes"?: string | null,"pet_id": string,"preferred_start"?: string | null,"requester_id": string,"status"?: Database["public"]['Enums']["booking_request_status"],"updated_at"?: string,"windows"?: NonNullable<Json>
+                    "accept_deadline"?: string | null,"accepted_at"?: string | null,"accepted_by"?: string | null,"appointment_id"?: string | null,"assigned_groomer_id"?: string | null,"block_minutes": number,"business_id": string,"created_at"?: string,"customer_id": string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"estimate_cents"?: number | null,"estimate_from"?: boolean,"estimate_minutes": number,"id"?: string,"location_id": string,"notes"?: string | null,"pet_id": string,"preferred_start"?: string | null,"requester_id"?: string | null,"status"?: Database["public"]['Enums']["booking_request_status"],"updated_at"?: string,"windows"?: NonNullable<Json>
                   }
                   Update: {
-                    "accept_deadline"?: string | null,"accepted_at"?: string | null,"accepted_by"?: string | null,"appointment_id"?: string | null,"assigned_groomer_id"?: string | null,"block_minutes"?: number,"business_id"?: string,"created_at"?: string,"customer_id"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"estimate_cents"?: number | null,"estimate_from"?: boolean,"estimate_minutes"?: number,"id"?: string,"location_id"?: string,"notes"?: string | null,"pet_id"?: string,"preferred_start"?: string | null,"requester_id"?: string,"status"?: Database["public"]['Enums']["booking_request_status"],"updated_at"?: string,"windows"?: NonNullable<Json>
+                    "accept_deadline"?: string | null,"accepted_at"?: string | null,"accepted_by"?: string | null,"appointment_id"?: string | null,"assigned_groomer_id"?: string | null,"block_minutes"?: number,"business_id"?: string,"created_at"?: string,"customer_id"?: string,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"estimate_cents"?: number | null,"estimate_from"?: boolean,"estimate_minutes"?: number,"id"?: string,"location_id"?: string,"notes"?: string | null,"pet_id"?: string,"preferred_start"?: string | null,"requester_id"?: string | null,"status"?: Database["public"]['Enums']["booking_request_status"],"updated_at"?: string,"windows"?: NonNullable<Json>
                   }
                   Relationships: [
                     {
@@ -353,14 +353,14 @@ isOneToOne: false
                   ]
                 },"business_members": {
                   Row: {
-                    "business_id": string,"created_at": string,"display_name": string | null,"id": string,"role": Database["public"]['Enums']["business_role"],"status": Database["public"]['Enums']["member_status"],"updated_at": string,"user_id": string
+                    "business_id": string,"created_at": string,"display_name": string | null,"id": string,"role": Database["public"]['Enums']["business_role"],"status": Database["public"]['Enums']["member_status"],"updated_at": string,"user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "business_id": string,"created_at"?: string,"display_name"?: string | null,"id"?: string,"role": Database["public"]['Enums']["business_role"],"status"?: Database["public"]['Enums']["member_status"],"updated_at"?: string,"user_id": string
+                    "business_id": string,"created_at"?: string,"display_name"?: string | null,"id"?: string,"role": Database["public"]['Enums']["business_role"],"status"?: Database["public"]['Enums']["member_status"],"updated_at"?: string,"user_id"?: string | null
                   }
                   Update: {
-                    "business_id"?: string,"created_at"?: string,"display_name"?: string | null,"id"?: string,"role"?: Database["public"]['Enums']["business_role"],"status"?: Database["public"]['Enums']["member_status"],"updated_at"?: string,"user_id"?: string
+                    "business_id"?: string,"created_at"?: string,"display_name"?: string | null,"id"?: string,"role"?: Database["public"]['Enums']["business_role"],"status"?: Database["public"]['Enums']["member_status"],"updated_at"?: string,"user_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -1135,6 +1135,9 @@ isOneToOne: false
 "accept_deadline_for":
 { Args: { "p_hours": number,"p_request": string }; Returns: string
                            },
+"account_deletion_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "auto_allocate":
 { Args: { "p_request": string }; Returns: string
                            },
@@ -1204,6 +1207,9 @@ isOneToOne: false
 "create_online_booking":
 { Args: { "p_client_hash"?: string,"p_customer": Json,"p_groomer": string,"p_location": string,"p_notes"?: string,"p_pet": Json,"p_service_ids": (string)[],"p_slug": string,"p_starts_at": string }; Returns: Json
                            },
+"customer_can_cancel":
+{ Args: { "p_request": string }; Returns: boolean
+                           },
 "customer_directory":
 { Args: { "p_business": string,"p_query"?: string }; Returns: {
               "created_at": string,"first_name": string,"groom_count": number,"id": string,"is_vip": boolean,"last_groomed_on": string,"last_name": string,"next_due_on": string,"pet_names": (string)[]
@@ -1218,7 +1224,7 @@ isOneToOne: false
 "role": Database["public"]['Enums']["business_role"],
 "status": Database["public"]['Enums']["member_status"],
 "updated_at": string,
-"user_id": string
+"user_id": string | null
             }[]
                           SetofOptions: {
         from: "*"
@@ -1374,6 +1380,11 @@ isOneToOne: false
                            },
 "slot_fits_hours":
 { Args: { "p_ends": string,"p_groomer": string,"p_location": string,"p_starts": string }; Returns: boolean
+                           },
+"sole_owner_businesses":
+{ Args: { "p_user": string }; Returns: {
+              "id": string,"name": string
+            }[]
                            },
 "start_conversation":
 { Args: { "p_slug": string }; Returns: string

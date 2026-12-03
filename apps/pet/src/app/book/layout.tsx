@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Brand } from "@/components/Brand";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 
 /** Public booking pages: no app chrome, the salon's name leads; a quiet "powered by" footer. */
 export default function BookLayout({ children }: { children: ReactNode }) {
@@ -11,6 +12,7 @@ export default function BookLayout({ children }: { children: ReactNode }) {
           <span>Bookings powered by</span>
           <Brand href="/" />
         </div>
+        <LegalLinks className="mx-auto mt-2 max-w-3xl px-4 text-xs text-muted" />
       </footer>
     </div>
   );

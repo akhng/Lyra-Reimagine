@@ -45,6 +45,21 @@ export function SignUpForm() {
         <Button type="submit" size="lg" disabled={pending}>
           {pending ? "Creating account…" : "Create account"}
         </Button>
+        <p className="text-center text-xs text-muted">
+          By creating an account you agree to our{" "}
+          <Link href="/terms" className="font-medium text-primary-text underline underline-offset-2">
+            Customer terms
+          </Link>{" "}
+          (or{" "}
+          <Link href="/terms/business" className="font-medium text-primary-text underline underline-offset-2">
+            Business terms
+          </Link>{" "}
+          for grooming businesses) and our{" "}
+          <Link href="/privacy" className="font-medium text-primary-text underline underline-offset-2">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </form>
       <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{" "}

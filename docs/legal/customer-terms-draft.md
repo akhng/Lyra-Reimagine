@@ -2,6 +2,8 @@
 
 > **Draft for legal review. Not legal advice.** Matches the product (ADR 0004). Replace the placeholders in [brackets].
 
+> **Published in the app at /terms (`apps/pet/src/components/legal/CustomerTerms.tsx`).** Sections are renumbered there (6A became 7, and so on). Change both together.
+
 These terms apply when you use Lyra Pet to find a grooming salon and request a booking. Lyra Pet is operated by [PLATFORM LEGAL NAME] (ABN [ABN]).
 
 ## 1. What Lyra Pet does

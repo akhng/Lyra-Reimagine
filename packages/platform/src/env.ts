@@ -62,6 +62,8 @@ export const serverSchema = clientSchema.extend({
   /** Shown on service fee tax invoices. */
   PLATFORM_LEGAL_NAME: optional,
   PLATFORM_ABN: optional,
+  /** Privacy and support contact shown in the Privacy Policy and terms. */
+  PLATFORM_CONTACT_EMAIL: optional,
 });
 
 export type ClientEnv = z.infer<typeof clientSchema>;

@@ -351,6 +351,26 @@ isOneToOne: false
       referencedColumns: ["id","business_id"]
     }
                   ]
+                },"business_invitations": {
+                  Row: {
+                    "accepted_at": string | null,"accepted_by": string | null,"business_id": string,"created_at": string,"display_name": string | null,"email": string,"expires_at": string,"id": string,"invited_by": string | null,"revoked_at": string | null,"role": Database["public"]['Enums']["business_role"],"token_hash": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"business_id": string,"created_at"?: string,"display_name"?: string | null,"email": string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"role": Database["public"]['Enums']["business_role"],"token_hash": string
+                  }
+                  Update: {
+                    "accepted_at"?: string | null,"accepted_by"?: string | null,"business_id"?: string,"created_at"?: string,"display_name"?: string | null,"email"?: string,"expires_at"?: string,"id"?: string,"invited_by"?: string | null,"revoked_at"?: string | null,"role"?: Database["public"]['Enums']["business_role"],"token_hash"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "business_invitations_business_id_fkey"
+      columns: ["business_id"]
+isOneToOne: false
+      referencedRelation: "businesses"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"business_members": {
                   Row: {
                     "business_id": string,"created_at": string,"display_name": string | null,"id": string,"role": Database["public"]['Enums']["business_role"],"status": Database["public"]['Enums']["member_status"],"updated_at": string,"user_id": string | null
@@ -1135,6 +1155,9 @@ isOneToOne: false
 "accept_deadline_for":
 { Args: { "p_hours": number,"p_request": string }; Returns: string
                            },
+"accept_invitation":
+{ Args: { "p_token_hash": string }; Returns: string
+                           },
 "account_deletion_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1173,6 +1196,9 @@ isOneToOne: false
                            },
 "chat_staff_access":
 { Args: { "p_conversation": string }; Returns: boolean
+                           },
+"check_member_change":
+{ Args: { "p_member": Omit<Database["public"]['Tables']["business_members"]['Row'], Database["public"]['Tables']["business_members"]['ComputedFields']>,"p_new_role": Database["public"]['Enums']["business_role"] }; Returns: undefined
                            },
 "claim_birthday_rewards":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -1220,6 +1246,9 @@ isOneToOne: false
 "create_business":
 { Args: { "p_location_name"?: string,"p_name": string,"p_slug": string,"p_timezone": string }; Returns: string
                            },
+"create_invitation":
+{ Args: { "p_business": string,"p_display_name": string,"p_email": string,"p_role": Database["public"]['Enums']["business_role"],"p_token_hash": string }; Returns: string
+                           },
 "create_online_booking":
 { Args: { "p_client_hash"?: string,"p_customer": Json,"p_groomer": string,"p_location": string,"p_notes"?: string,"p_pet": Json,"p_service_ids": (string)[],"p_slug": string,"p_starts_at": string }; Returns: Json
                            },
@@ -1265,6 +1294,9 @@ isOneToOne: false
                            },
 "has_business_role":
 { Args: { "p_business": string,"p_roles": (Database["public"]['Enums']["business_role"])[] }; Returns: boolean
+                           },
+"invitation_preview":
+{ Args: { "p_token_hash": string }; Returns: Json
                            },
 "is_business_member":
 { Args: { "p_business": string }; Returns: boolean
@@ -1349,6 +1381,9 @@ isOneToOne: false
 "redeem_reward":
 { Args: { "p_customer": string,"p_reward": string }; Returns: number
                            },
+"remove_member":
+{ Args: { "p_member": string }; Returns: undefined
+                           },
 "reply_review":
 { Args: { "p_reply": string,"p_review": string }; Returns: undefined
                            },
@@ -1370,6 +1405,9 @@ isOneToOne: false
 "review_booking_request":
 { Args: { "p_action": string,"p_groomer": string,"p_id": string,"p_reason": string,"p_starts_at": string }; Returns: string
                            },
+"revoke_invitation":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
 "route_new_request":
 { Args: { "p_request": string }; Returns: undefined
                            },
@@ -1390,6 +1428,9 @@ isOneToOne: false
                            },
 "set_conversation_blocked":
 { Args: { "p_blocked": boolean,"p_conversation": string }; Returns: undefined
+                           },
+"set_member_role":
+{ Args: { "p_member": string,"p_role": Database["public"]['Enums']["business_role"] }; Returns: undefined
                            },
 "shift_board":
 { Args: { "p_business": string }; Returns: Json

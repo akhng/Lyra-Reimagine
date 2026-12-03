@@ -15,7 +15,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
   const [{ data: locations }, { data: team }] = await Promise.all([
     db.from("locations").select("id, name, address_line, suburb, state, postcode, is_mobile").eq("business_id", business.id).is("archived_at", null).order("created_at"),
     // Former members whose account was deleted (ADR 0009) stay for past appointments but aren't the team.
-    db.from("business_members").select("id, display_name, role, status").eq("business_id", business.id).not("user_id", "is", null).order("created_at"),
+    db.from("business_members").select("id, display_name, role, status").eq("business_id", business.id).eq("status", "active").not("user_id", "is", null).order("created_at"),
   ]);
   const { data: details } = await db.from("businesses").select("phone, email").eq("id", business.id).single();
   const canLocations = can(role, "locations.manage");
@@ -74,6 +74,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
       <Card aria-labelledby="team-title">
         <CardTitle id="team-title">Team</CardTitle>
         <CardDescription>People who can sign in to this business and what they can do.</CardDescription>
+        {can(role, "team.manage") ? <Link href={`/b/${slug}/settings/team`} className={`${buttonVariants({ variant: "secondary" })} mt-4`}>Invite &amp; manage team</Link> : null}
         <ul className="mt-4 divide-y divide-border">
           {(team ?? []).map((m) => (
             <li key={m.id} className="flex items-center justify-between py-3 text-sm">

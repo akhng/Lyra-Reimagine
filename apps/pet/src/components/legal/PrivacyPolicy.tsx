@@ -30,7 +30,7 @@ export function PrivacyPolicy({ details }: { details: LegalDetails }) {
       </ul>
       <h3>From grooming businesses and their staff</h3>
       <ul>
-        <li>Account details of owners and staff: name, email address and role.</li>
+        <li>Account details of owners and staff: name, email address and role. When a business invites someone to its team, we use the email address it gives us to send the invitation.</li>
         <li>Business details: business name, ABN, GST status, locations, hours, services, prices and policies.</li>
         <li>Records the business keeps in Lyra Pet: customers, pets, appointments, grooming notes, before-and-after photos, messages and staff shifts.</li>
         <li>Payment account status from Stripe, and the payments and service fees for your bookings.</li>

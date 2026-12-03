@@ -151,6 +151,11 @@ export function RevenueTile({ d }: { d: DashboardData }) {
           {d.revenue.completedThisWeek} completed · from appointment prices, not payments
         </span>
       </p>
+      {d.revenue.notClosedThisWeek > 0 ? (
+        <p className="rounded-[var(--radius-control)] bg-warning-tint px-3 py-2 text-sm text-text">
+          <strong>{d.revenue.notClosedThisWeek === 1 ? "1 finished appointment isn't" : `${d.revenue.notClosedThisWeek} finished appointments aren't`}</strong> counted yet. Mark {d.revenue.notClosedThisWeek === 1 ? "it" : "them"} completed to include {d.revenue.notClosedThisWeek === 1 ? "it" : "them"}.
+        </p>
+      ) : null}
     </>
   );
 }

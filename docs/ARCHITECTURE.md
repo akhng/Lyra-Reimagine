@@ -48,6 +48,13 @@ Photos live in the private Storage bucket `media` (8 MB, JPEG/PNG/WebP). Paths s
 
 - A greeting from the day's mascot with a message from real counts, then a personal **board** of tiles: today's appointments, booking requests (online bookings awaiting confirmation until the R4 request queue), available groomers (staff hours and time off now), customers and pets, services (most booked in 30 days), revenue (rolling 7 days of completed appointment estimates, labelled as estimates) and achievements (progress from real records; awards arrive with R5). Customer reviews and loyalty tiles arrive with R5, when that data exists.
 - Tiles depend on role (`allowedTiles`): money for owners and managers, booking requests for the front desk.
+- **Finished appointments to close.** Revenue, loyalty points, achievements and visit counts only count *completed* appointments, and nothing completes one automatically. Appointments whose grooming time has passed but that are still booked, confirmed, checked in or in progress (`features/scheduling/closing.ts`, last 30 days) are surfaced in four places:
+  - a list above the board with one-tap **Completed** and **No-show** buttons (no-show only if the pet never checked in). The front desk sees all of them; a groomer sees their own.
+  - a note on the revenue tile;
+  - a coral **Mark completed** marker on the calendar;
+  - a prompt and closing buttons on the appointment page.
+
+  They are never completed automatically, which would count no-shows as revenue.
 - `@dnd-kit` handles dragging (pointer, short-press touch, keyboard on the handle); Customise mode adds pin, widen, hide/show and move earlier/later buttons. Every tile is also a link. Layouts are saved per person and business in `dashboard_layouts` (RLS: own row, member only, 4 KB cap) and normalised by pure functions in `features/dashboard/layout.ts`.
 
 ## Customer portal and booking requests (transformation R3, ADR 0003)

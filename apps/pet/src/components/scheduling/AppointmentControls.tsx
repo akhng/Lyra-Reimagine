@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button, FormField, Input, Select, Textarea } from "@lyra/ui";
 import { rescheduleAppointmentAction, setAppointmentStatusAction, updateAppointmentNotesAction, type ScheduleResult } from "@/features/scheduling/actions";
 import { STATUS_LABEL, type AppointmentStatus } from "@/features/scheduling/schemas";
+import { closingOptions } from "@/features/scheduling/closing";
 
 function Message({ r }: { r: ScheduleResult | null }) {
   if (!r) return null;
@@ -12,14 +13,15 @@ function Message({ r }: { r: ScheduleResult | null }) {
 }
 
 /** The next steps for an appointment, limited to what the viewer may do. */
-export function StatusButtons({ slug, id, status, allowed }: { slug: string; id: string; status: AppointmentStatus; allowed: AppointmentStatus[] }) {
+export function StatusButtons({ slug, id, status, allowed, ended = false }: { slug: string; id: string; status: AppointmentStatus; allowed: AppointmentStatus[]; ended?: boolean }) {
   const router = useRouter();
   const [r, setR] = useState<ScheduleResult | null>(null);
   const [reason, setReason] = useState("");
   const [cancelling, setCancelling] = useState(false);
   const [pending, start] = useTransition();
   const NEXT: Partial<Record<AppointmentStatus, AppointmentStatus[]>> = { booked: ["confirmed", "checked_in", "no_show"], confirmed: ["checked_in", "no_show"], checked_in: ["in_progress", "completed"], in_progress: ["completed"] };
-  const options = (NEXT[status] ?? []).filter((x) => allowed.includes(x));
+  // Once the grooming time has passed, offer closing it straight away (ADR 0003: revenue counts completed only).
+  const options = (ended ? closingOptions(status) : (NEXT[status] ?? [])).filter((x) => allowed.includes(x));
   const set = (next: AppointmentStatus, why?: string) =>
     start(async () => {
       const res = await setAppointmentStatusAction(slug, { id, status: next, reason: why });

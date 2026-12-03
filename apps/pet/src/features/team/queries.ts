@@ -1,7 +1,8 @@
 import "server-only";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 
-export type TeamMember = { id: string; name: string; role: string; userId: string };
+/** userId is null only for a former member whose account was deleted (ADR 0009); they are suspended, so rarely listed. */
+export type TeamMember = { id: string; name: string; role: string; userId: string | null };
 
 /** Active team members (for groomer pickers). Names fall back to the role when no display name is set. */
 export async function listTeam(businessId: string): Promise<TeamMember[]> {

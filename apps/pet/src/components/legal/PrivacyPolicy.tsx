@@ -77,7 +77,7 @@ export function PrivacyPolicy({ details }: { details: LegalDetails }) {
 
       <h2>8. Access, correction and deletion</h2>
       <p>
-        You can see and update most of your details in Lyra Pet. To get a copy of your information, correct something you can&apos;t change yourself, or close your account and delete your information, email {contact}. We&apos;ll respond within 30 days. For records a salon keeps about you, we may refer you to that salon.
+        You can see and update most of your details in Lyra Pet, and you can delete your account yourself at any time under <strong>Account</strong>. Deleting it removes your sign-in, profile, pet profiles and photos, messages, reviews and notifications straight away. Salons keep their own records of your visits, and booking and payment records are kept, no longer linked to your account, for as long as tax law requires. <Link href="/delete-account">How to delete your account</Link> explains this in full. To get a copy of your information, correct something you can&apos;t change yourself, or if you can&apos;t sign in, email {contact}. We&apos;ll respond within 30 days. For records a salon keeps about you, we may refer you to that salon.
       </p>
 
       <h2>9. Questions and complaints</h2>

@@ -4,6 +4,7 @@ const LINKS = [
   { href: "/privacy", label: "Privacy Policy" },
   { href: "/terms", label: "Customer terms" },
   { href: "/terms/business", label: "Business terms" },
+  { href: "/delete-account", label: "Delete your account" },
 ];
 
 /** Footer links to the legal pages, on every public page. */

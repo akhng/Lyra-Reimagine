@@ -51,7 +51,7 @@ docs/                Architecture, ADRs, phase plans and reports
 1. **Every business-owned table has `business_id uuid not null references businesses on delete cascade` and RLS enabled.** A table without RLS is a bug.
 2. Policies use `public.is_business_member(business_id)` and `public.has_business_role(business_id, roles)`. Never filter tenants only in the frontend.
 3. Cross-table references that must stay inside one business use composite foreign keys `(id, business_id)`.
-4. Use the **user-scoped** Supabase client by default. The service-role client (`@lyra/platform/supabase/admin`) is only for scheduled jobs, audited platform administration and tests — with a comment and a server-derived tenant id.
+4. Use the **user-scoped** Supabase client by default. The service-role client (`@lyra/platform/supabase/admin`) is only for scheduled jobs, audited platform administration, deleting the signed-in user's own account (ADR 0009) and tests — with a comment and a server-derived tenant id.
 5. Never trust a `business_id` or role from the client: resolve the business from the URL slug with `requireBusiness(slug)` (404 for non-members) and check permissions with `can(role, permission)` on the server.
 6. Every new table gets cross-tenant tests: a member of business A must fail to read or write business B's rows.
 7. Writes that must be atomic or need elevated rights go through `security definer` functions that check `auth.uid()` and membership themselves.

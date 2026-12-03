@@ -1,5 +1,5 @@
 "use client";
-import { CalendarDays, ClipboardList, CreditCard, Heart, Inbox, LayoutDashboard, MessageCircle, Star, ListTodo, LogOut, Menu, PawPrint, Scissors, Settings, Tags, Users, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, CircleUserRound, ClipboardList, CreditCard, Heart, Inbox, LayoutDashboard, MessageCircle, Star, ListTodo, LogOut, Menu, PawPrint, Scissors, Settings, Tags, Users, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -79,6 +79,9 @@ export function BusinessShell({ slug, businessName, role, bell, unreadMessages =
         </Link>
         <Link href="/me" className="inline-flex items-center gap-1 text-ink-accent hover:underline">
           <Heart className="size-4" aria-hidden /> My pets
+        </Link>
+        <Link href="/me/account" className="inline-flex items-center gap-1 text-ink-accent hover:underline">
+          <CircleUserRound className="size-4" aria-hidden /> My account
         </Link>
         <form action={signOutAction}>
           <button type="submit" className="inline-flex items-center gap-1 text-ink-text hover:text-white">

@@ -12,3 +12,7 @@ Until these are set, the legal pages show highlighted placeholders and the Payme
 ## Ask the accountant
 - [ ] Does "Lyra Pet" need registering as a business name (ASIC), or is using it as a product name of Generation Nova enough?
 - [ ] Do the ATO's Sharing Economy Reporting Regime rules apply to Lyra Pet? Since 1 July 2024, many platforms that take payments for services report sellers and payments twice a year (by 31 January and 31 July). If they apply, the app needs to collect extra salon details and produce the report.
+
+## App store listings
+- [ ] Google Play → App content → Data safety → "Delete account URL": `https://<your domain>/delete-account` (ADR 0009).
+- [ ] App Store Connect review notes: account deletion is under **Account → Delete your account** (`/me/account`).

@@ -3,8 +3,9 @@ import { admin, navigate, noSeriousViolations, signIn, uniqueEmail, uniqueSlug }
 
 /**
  * Payments (ADR 0004) with the test-only payment provider: the owner connects
- * Stripe; a pet owner pays in full when booking; the salon sees it paid and
- * the statement shows the 5% fee; declining refunds the customer.
+ * Stripe; a new salon sees its free first 3 months (ADR 0007); once established,
+ * a pet owner pays in full when booking; the salon sees it paid and the
+ * statement shows the 5% fee; declining refunds the customer.
  */
 const PASSWORD = "a-strong-passphrase-42";
 const TZ = "Australia/Melbourne";
@@ -41,8 +42,17 @@ test("a pet owner pays at booking; declining refunds them", async ({ page }, inf
     await expect(page).toHaveURL(new RegExp(`/b/${slug}/payments$`));
     await expect(main.getByRole("heading", { name: "Manage Payments", level: 1 })).toBeVisible();
     await expect(main.getByText("Not connected")).toBeVisible();
-    await expect(main.getByText(/A service fee of 5% \(GST included\)/)).toBeVisible();
+    // A salon that has just joined pays no service fee for its first 3 months.
+    await expect(main.getByText(/No service fee until .+: your first 3 months on Lyra Pet are free\./)).toBeVisible();
+    await expect(main.getByText(/After that, a service fee of 5% \(GST included\)/)).toBeVisible();
     await noSeriousViolations(page);
+    // The rest of this test is an established salon (joined 4 months ago): the standard 5% applies.
+    const joined = new Date();
+    joined.setUTCMonth(joined.getUTCMonth() - 4);
+    await db.from("businesses").update({ created_at: joined.toISOString() }).eq("id", biz);
+    await page.reload();
+    await expect(main.getByText(/Your first 3 months free ended on/)).toBeVisible();
+    await expect(main.getByText(/A service fee of 5% \(GST included\)/)).toBeVisible();
     await main.getByRole("button", { name: "Connect Stripe" }).click();
     await expect(main.getByText("Taking payments")).toBeVisible();
     await page.context().clearCookies();

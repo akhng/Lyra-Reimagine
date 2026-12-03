@@ -84,7 +84,7 @@ Photos live in the private Storage bucket `media` (8 MB, JPEG/PNG/WebP). Paths s
 
 ## Payments (ADR 0004)
 
-Salons connect their own Stripe account (Connect, direct charges). When a listed salon takes online payments, a customer's request is a `draft` until Stripe Checkout succeeds; then it's routed as usual. Lyra Pet's service fee is 5% (GST included), taken as Stripe's application fee; the salon pays Stripe's processing fees. Declined, expired and cancelled paid requests are refunded in full, with the fee returned.
+Salons connect their own Stripe account (Connect, direct charges). When a listed salon takes online payments, a customer's request is a `draft` until Stripe Checkout succeeds; then it's routed as usual. Lyra Pet's service fee is 5% (GST included), taken as Stripe's application fee, with no fee for a salon's first 3 months after its business is created (ADR 0007: `fee_free_until` / `service_fee_bps` decide the rate in the database); the salon pays Stripe's processing fees. Declined, expired and cancelled paid requests are refunded in full, with the fee returned.
 
 - `features/payments/`
   - `provider.ts`: the interface.

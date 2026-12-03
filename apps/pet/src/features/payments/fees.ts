@@ -1,13 +1,21 @@
 /**
- * Lyra Pet's service fee (ADR 0004): 5% of what the customer pays through the
- * app, GST included. Pure so the maths is unit-tested and matches the
- * database (record_checkout uses the same basis points).
+ * Lyra Pet's service fee (ADR 0004, ADR 0007): 5% of what the customer pays
+ * through the app, GST included, with no fee during a salon's first
+ * FREE_PERIOD_MONTHS. The database decides which rate applies
+ * (service_fee_bps, fee_free_until) and record_checkout refuses any other;
+ * these constants are for the maths and the wording.
  */
 export const FEE_BPS = 500;
+export const FREE_PERIOD_MONTHS = 3;
 
-/** Service fee in cents, rounded to the nearest cent. */
-export function serviceFee(amountCents: number): number {
-  return Math.round((amountCents * FEE_BPS) / 10_000);
+/** Service fee in cents at the given rate (the standard rate by default), rounded to the nearest cent. */
+export function serviceFee(amountCents: number, bps: number = FEE_BPS): number {
+  return Math.round((amountCents * bps) / 10_000);
+}
+
+/** Whether a salon is still inside its fee-free period at `nowMs`. */
+export function inFreePeriod(freeUntil: string | null, nowMs: number): boolean {
+  return freeUntil !== null && nowMs < Date.parse(freeUntil);
 }
 
 /** The GST inside a GST-inclusive amount (one eleventh), rounded to the cent. */

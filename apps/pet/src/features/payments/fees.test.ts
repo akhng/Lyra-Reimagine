@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gstIncluded, serviceFee, statementTotals } from "./fees";
+import { gstIncluded, inFreePeriod, serviceFee, statementTotals } from "./fees";
 
 describe("service fee", () => {
   it("is 5% of the payment, GST included", () => {
@@ -7,6 +7,10 @@ describe("service fee", () => {
     expect(serviceFee(6550)).toBe(328);
     expect(gstIncluded(475)).toBe(43);
     expect(gstIncluded(1100)).toBe(100);
+  });
+  it("is nothing at the free-period rate", () => {
+    expect(serviceFee(9500, 0)).toBe(0);
+    expect(serviceFee(9500, 500)).toBe(475);
   });
   it("totals a month: refunded bookings carry no fee", () => {
     const t = statementTotals([
@@ -16,5 +20,16 @@ describe("service fee", () => {
       { amount_cents: 4000, fee_cents: 200, status: "pending" },
     ]);
     expect(t).toEqual({ bookings: 2, gross: 16000, fees: 800, feesGst: 73, refunds: 1, refundedAmount: 9500 });
+  });
+});
+
+describe("free first 3 months", () => {
+  const until = "2027-03-03T00:46:00+00:00";
+  it("applies until the end of the period, and not after", () => {
+    expect(inFreePeriod(until, Date.parse("2027-03-03T00:45:59Z"))).toBe(true);
+    expect(inFreePeriod(until, Date.parse("2027-03-03T00:46:00Z"))).toBe(false);
+  });
+  it("doesn't apply when the end date is unknown", () => {
+    expect(inFreePeriod(null, 0)).toBe(false);
   });
 });

@@ -9,7 +9,7 @@ import { serverEnv } from "@lyra/platform/env";
 export const LEGAL_REVIEW_COMPLETE = false;
 
 /** Shown on every legal page; change it whenever the wording changes. */
-export const LEGAL_LAST_UPDATED = "2 December 2026";
+export const LEGAL_LAST_UPDATED = "3 December 2026";
 
 /** The state whose laws govern the terms. Confirm with your lawyer. */
 export const GOVERNING_STATE = "Victoria";

@@ -25,6 +25,7 @@ test("the legal pages are public, linked from the landing page and sign-up, and 
   await page.getByRole("navigation", { name: "Legal" }).getByRole("link", { name: "Business terms" }).click();
   await expect(page).toHaveURL(/\/terms\/business$/);
   await expect(page.getByRole("heading", { level: 1, name: "Business terms" })).toBeVisible();
+  await expect(page.getByText("Free for your first 3 months.")).toBeVisible();
   await expect(page.getByText("5% of the amount paid, including GST")).toBeVisible();
   await noSeriousViolations(page);
 

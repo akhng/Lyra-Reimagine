@@ -6,7 +6,8 @@ import type { PaymentsProvider } from "./provider";
  * Stripe Connect (ADR 0004). Salons own standard-style connected accounts
  * (full Stripe dashboard, Stripe collects their details). Payments are direct
  * charges on the salon's account: the salon is the merchant and pays Stripe's
- * fees; Lyra Pet's 5% is the application fee. Refunds return the fee too.
+ * fees; Lyra Pet's 5% is the application fee (none during a salon's first
+ * 3 months, ADR 0007). Refunds return the fee too.
  */
 export function stripeProvider(secretKey: string, webhookSecret: string | undefined): PaymentsProvider {
   const stripe = new Stripe(secretKey, { appInfo: { name: "Lyra Pet" }, maxNetworkRetries: 2 });
@@ -36,7 +37,8 @@ export function stripeProvider(secretKey: string, webhookSecret: string | undefi
         {
           mode: "payment",
           line_items: [{ quantity: 1, price_data: { currency: "aud", unit_amount: i.amountCents, product_data: { name: i.description } } }],
-          payment_intent_data: { application_fee_amount: i.feeCents, metadata: { request_id: i.requestId } },
+          // No application fee at all during the free period, rather than a zero fee.
+          payment_intent_data: { ...(i.feeCents > 0 ? { application_fee_amount: i.feeCents } : {}), metadata: { request_id: i.requestId } },
           metadata: { request_id: i.requestId },
           customer_email: i.customerEmail ?? undefined,
           success_url: i.successUrl,
@@ -51,8 +53,8 @@ export function stripeProvider(secretKey: string, webhookSecret: string | undefi
       const s = await stripe.checkout.sessions.retrieve(sessionId, { stripeAccount: account });
       return { id: s.id, url: s.url ?? "", paid: s.payment_status === "paid", paymentIntent: typeof s.payment_intent === "string" ? s.payment_intent : (s.payment_intent?.id ?? null) };
     },
-    async refund(account, paymentIntent) {
-      return (await stripe.refunds.create({ payment_intent: paymentIntent, refund_application_fee: true }, { stripeAccount: account })).id;
+    async refund(account, paymentIntent, refundFee) {
+      return (await stripe.refunds.create({ payment_intent: paymentIntent, ...(refundFee ? { refund_application_fee: true } : {}) }, { stripeAccount: account })).id;
     },
     parseWebhook(body, signature) {
       if (!webhookSecret) throw new Error("webhook secret missing");

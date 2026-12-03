@@ -16,7 +16,7 @@ export function CustomerTerms({ details, governingState }: { details: LegalDetai
       <h2>3. Paying</h2>
       <p>3.1 Some salons take payment in full when you send a request. The amount shown before you pay is the salon&apos;s estimate for the services you chose.</p>
       <p>3.2 You pay the salon. Payments are processed securely by Stripe. Lyra Pet never sees or stores your card details.</p>
-      <p>3.3 Lyra Pet charges you no booking fee. The salon pays Lyra Pet a service fee out of the amount you pay.</p>
+      <p>3.3 Lyra Pet charges you no booking fee. The salon may pay Lyra Pet a service fee out of the amount you pay; this never changes your price.</p>
       <p>3.4 If the final price at the appointment differs from the estimate (for example, extra time for a matted coat), the salon will explain why, and any difference is settled with the salon.</p>
 
       <h2>4. Refunds</h2>

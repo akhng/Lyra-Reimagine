@@ -91,7 +91,7 @@ then any service fee charged on it is returned to you in full.
 
 ## 9. Ending the agreement
 
-9.1 You can close your account at any time. Bookings already paid will be completed or refunded.
+9.1 You can close your business at any time under Settings, Close the business. Upcoming bookings made through Lyra Pet are cancelled, customers who paid are refunded in full, and we tell those customers. You remain responsible for telling customers you booked yourself. Your records stay available to your business's owners.
 
 9.2 We may suspend or close an account that breaches these terms, with notice where reasonable.
 

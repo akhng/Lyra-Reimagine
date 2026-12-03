@@ -69,7 +69,7 @@ export function BusinessTerms({ details, governingState }: { details: LegalDetai
       <p>9.2 Subject to clause 9.1, our total liability to you in any 12 months is limited to the service fees you paid us in that period. We are not liable for indirect or consequential loss.</p>
 
       <h2>10. Ending the agreement</h2>
-      <p>10.1 You can close your account at any time. Bookings already paid will be completed or refunded.</p>
+      <p>10.1 You can close your business at any time under Settings, Close the business. Upcoming bookings made through Lyra Pet are cancelled, customers who paid are refunded in full, and we tell those customers. You remain responsible for telling customers you booked yourself. Your records stay available to your business&apos;s owners.</p>
       <p>10.2 We may suspend or close an account that breaches these terms, with notice where reasonable.</p>
 
       <h2>11. General</h2>

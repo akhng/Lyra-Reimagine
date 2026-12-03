@@ -121,13 +121,28 @@ Page loads still do the same work, and every step is safe to repeat.
 
 People delete their own account at `/me/account` (`features/account`). The server action:
 1. checks the typed email;
-2. refuses if they're a business's only owner (`account_deletion_summary`);
+2. refuses if they're the only owner of a business that isn't closed (`account_deletion_summary`);
 3. removes their `owner-media` photos;
 4. deletes the auth user with the service-role client, using the session's id.
 
 A `before delete` trigger on `auth.users` then cancels requests the customer could still cancel (paid ones are refunded) and suspends staff memberships. Cascades remove the person's own data.
 
 Booking requests, payments and memberships stay with the salon, with `requester_id` and `user_id` set to null. `/delete-account` is the public how-to page for the app stores.
+
+## Business closure (ADR 0011)
+
+An owner closes the business at `/b/<slug>/settings/close` (`features/closure`). The page shows `business_closure_summary` (requests to cancel, refunds, staff, finished appointments not yet completed, and appointments the salon booked itself, with contact details). The owner confirms by typing the business name. `close_business` then, in one transaction:
+- sets `businesses.status = 'closed'` (with `closed_at` and `closed_by`) and unlists the business;
+- expires unpaid drafts;
+- cancels upcoming requests and their appointments, which refunds paid ones, and sends each customer one `business_closed` notification and email;
+- cancels appointments the salon booked itself, and the waitlist;
+- suspends every member except owners.
+
+After closing:
+- Customer entry points (listing, booking, online booking links, new conversations) already require an active business. A trigger also stops new chat messages.
+- `requireBusiness` 404s, so the staff app is gone.
+- Owners read the statements and tax invoices at `/me/records/<slug>` (`requireClosedBusiness`), linked from `/me/account`.
+- Records are kept, not deleted.
 
 ## Installable web app (ADR 0010)
 

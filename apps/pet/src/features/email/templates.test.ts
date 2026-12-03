@@ -66,3 +66,20 @@ describe("accepted request email", () => {
     expect(e?.text).toContain("You can cancel in the app before the appointment.");
   });
 });
+
+describe("salon closed email", () => {
+  const d = { businessName: "Paws & Co", petName: "Pepper", startsAt: "2026-12-10T23:00:00Z", timezone: "Australia/Melbourne", services: ["Full groom"] };
+  const opts = { appUrl: "https://lyrapet.test", firstName: "Sam" };
+
+  it("says the salon closed, what's cancelled, and points to other salons", () => {
+    const e = renderEmail("business_closed", d, opts);
+    expect(e?.subject).toBe("Paws & Co has closed: Pepper's groom is cancelled");
+    expect(e?.text).toContain("Paws & Co has closed on Lyra Pet, so Pepper's groom on Fri, 11 Dec, 10:00 am (Full groom) is cancelled.");
+    expect(e?.text).toContain("https://lyrapet.test/me/salons");
+    expect(e?.text).not.toContain("refunded");
+  });
+
+  it("mentions the refund when the customer had paid", () => {
+    expect(renderEmail("business_closed", { ...d, refund: true }, opts)?.text).toContain("You've been refunded in full");
+  });
+});

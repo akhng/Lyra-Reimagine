@@ -373,14 +373,14 @@ isOneToOne: false
                   ]
                 },"businesses": {
                   Row: {
-                    "abn": string | null,"country_code": string,"created_at": string,"created_by": string | null,"currency": string,"email": string | null,"gst_registered": boolean,"id": string,"name": string,"phone": string | null,"plan": Database["public"]['Enums']["plan_tier"],"product": string,"slug": string,"status": Database["public"]['Enums']["business_status"],"timezone": string,"updated_at": string
+                    "abn": string | null,"closed_at": string | null,"closed_by": string | null,"country_code": string,"created_at": string,"created_by": string | null,"currency": string,"email": string | null,"gst_registered": boolean,"id": string,"name": string,"phone": string | null,"plan": Database["public"]['Enums']["plan_tier"],"product": string,"slug": string,"status": Database["public"]['Enums']["business_status"],"timezone": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "abn"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"email"?: string | null,"gst_registered"?: boolean,"id"?: string,"name": string,"phone"?: string | null,"plan"?: Database["public"]['Enums']["plan_tier"],"product"?: string,"slug": string,"status"?: Database["public"]['Enums']["business_status"],"timezone"?: string,"updated_at"?: string
+                    "abn"?: string | null,"closed_at"?: string | null,"closed_by"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"email"?: string | null,"gst_registered"?: boolean,"id"?: string,"name": string,"phone"?: string | null,"plan"?: Database["public"]['Enums']["plan_tier"],"product"?: string,"slug": string,"status"?: Database["public"]['Enums']["business_status"],"timezone"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "abn"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"email"?: string | null,"gst_registered"?: boolean,"id"?: string,"name"?: string,"phone"?: string | null,"plan"?: Database["public"]['Enums']["plan_tier"],"product"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["business_status"],"timezone"?: string,"updated_at"?: string
+                    "abn"?: string | null,"closed_at"?: string | null,"closed_by"?: string | null,"country_code"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"email"?: string | null,"gst_registered"?: boolean,"id"?: string,"name"?: string,"phone"?: string | null,"plan"?: Database["public"]['Enums']["plan_tier"],"product"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["business_status"],"timezone"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -1150,6 +1150,9 @@ isOneToOne: false
 "booking_context":
 { Args: { "p_from": string,"p_slug": string,"p_to": string }; Returns: Json
                            },
+"business_closure_summary":
+{ Args: { "p_business": string }; Returns: Json
+                           },
 "business_conversations":
 { Args: { "p_business": string }; Returns: Json
                            },
@@ -1200,6 +1203,19 @@ isOneToOne: false
       } },
 "close_booking_request":
 { Args: { "p_id": string }; Returns: undefined
+                           },
+"close_business":
+{ Args: { "p_business": string,"p_confirm": string }; Returns: number
+                           },
+"closing_requests":
+{ Args: { "p_business": string }; Returns: {
+              "id": string
+            }[]
+                           },
+"closing_unlinked_appointments":
+{ Args: { "p_business": string }; Returns: {
+              "customer_id": string,"id": string,"pet_id": string,"starts_at": string
+            }[]
                            },
 "create_business":
 { Args: { "p_location_name"?: string,"p_name": string,"p_slug": string,"p_timezone": string }; Returns: string

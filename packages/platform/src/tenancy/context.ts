@@ -43,3 +43,33 @@ export const myBusinesses = cache(async (): Promise<Array<{ slug: string; name: 
   if (error) throw new Error("memberships query failed");
   return (data ?? []).flatMap((m) => (isRole(m.role) && m.businesses.status === "active" ? [{ slug: m.businesses.slug, name: m.businesses.name, role: m.role }] : []));
 });
+
+export type ClosedBusiness = { id: string; name: string; slug: string; timezone: string; abn: string | null; closedAt: string | null };
+
+/**
+ * A closed business (ADR 0011) for one of its owners: only owners keep access, to read the
+ * records. Everyone else, and any business that isn't closed, gets a 404.
+ */
+export const requireClosedBusiness = cache(async (slug: string): Promise<ClosedBusiness> => {
+  const user = await requireUser();
+  const db = await createSupabaseServerClient();
+  const { data } = await db
+    .from("businesses")
+    .select("id, name, slug, timezone, abn, status, closed_at, business_members!inner(role, status, user_id)")
+    .eq("slug", slug)
+    .eq("business_members.user_id", user.id)
+    .eq("business_members.status", "active")
+    .eq("business_members.role", "owner")
+    .maybeSingle();
+  if (!data || data.status !== "closed" || !data.business_members?.length) notFound();
+  return { id: data.id, name: data.name, slug: data.slug, timezone: data.timezone, abn: data.abn, closedAt: data.closed_at };
+});
+
+/** Closed businesses the signed-in user owned, for links to their records. */
+export const myClosedBusinesses = cache(async (): Promise<Array<{ slug: string; name: string }>> => {
+  const user = await requireUser();
+  const db = await createSupabaseServerClient();
+  const { data, error } = await db.from("business_members").select("businesses!inner(slug, name, status)").eq("user_id", user.id).eq("status", "active").eq("role", "owner").order("created_at");
+  if (error) throw new Error("memberships query failed");
+  return (data ?? []).flatMap((m) => (m.businesses.status === "closed" ? [{ slug: m.businesses.slug, name: m.businesses.name }] : []));
+});

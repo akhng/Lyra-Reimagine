@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Card, CardTitle } from "@lyra/ui";
 import { requireUser } from "@lyra/platform/auth/session";
+import { myClosedBusinesses } from "@lyra/platform/tenancy/context";
 import { DeleteAccountForm } from "@/components/account/DeleteAccountForm";
 import { DeletionFacts } from "@/components/account/DeletionFacts";
 import { PageHeader } from "@/components/PageHeader";
@@ -15,12 +17,28 @@ const when = (iso: string, timeZone: string) =>
 
 /** Account details and deletion (ADR 0009). Everyone signed in reaches it from /me, staff included. */
 export default async function AccountPage() {
-  const [user, summary] = await Promise.all([requireUser(), deletionSummary()]);
+  const [user, summary, closed] = await Promise.all([requireUser(), deletionSummary(), myClosedBusinesses()]);
   const blocker = deletionBlocker(summary);
   const contact = legalDetails().contactEmail;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <PageHeader title="Your account" description={<>Signed in as <strong className="text-text">{user.email}</strong></>} back={{ href: "/me", label: "Home" }} />
+
+      {closed.length > 0 ? (
+        <Card className="flex flex-col gap-3" aria-labelledby="closed-title">
+          <CardTitle id="closed-title">Closed businesses</CardTitle>
+          <p className="text-sm text-muted">Statements and tax invoices from businesses you closed. Save what you need before deleting your account: you can&apos;t see them afterwards.</p>
+          <ul className="flex flex-col gap-2">
+            {closed.map((b) => (
+              <li key={b.slug}>
+                <Link href={`/me/records/${b.slug}`} className="inline-flex min-h-11 items-center font-medium text-primary-text underline underline-offset-2">
+                  {b.name} records
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
 
       <Card className="flex flex-col gap-5">
         <div>

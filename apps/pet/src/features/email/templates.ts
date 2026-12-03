@@ -66,6 +66,18 @@ export function renderEmail(kind: string, d: EmailData, opts: Opts): RenderedEma
     );
   }
 
+  if (kind === "business_closed") {
+    return build(
+      `${salon} has closed: ${pet}'s groom is cancelled`,
+      opts,
+      [
+        { text: `${salon} has closed on Lyra Pet, so ${pet}'s ${at ? `groom on ${at}` : "grooming request"}${services ? ` (${services})` : ""} is cancelled.` },
+        ...(d.refund ? [{ text: "You've been refunded in full, including the service fee. Refunds usually reach your card within 5 to 10 business days." }] : []),
+      ],
+      { href: `${opts.appUrl}/me/salons`, label: "Find another salon", intro: "Other salons on Lyra Pet are ready to take your booking" },
+    );
+  }
+
   if (kind === "request_confirmed") {
     const where = [d.locationName, d.address].filter(Boolean).join(", ");
     const price = d.estimateCents != null ? `${d.estimateFrom ? "From " : ""}${formatAud(d.estimateCents)}` : null;

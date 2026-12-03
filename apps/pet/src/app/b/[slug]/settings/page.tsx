@@ -88,6 +88,14 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
           ))}
         </ul>
       </Card>
+
+      {can(role, "business.close") ? (
+        <Card aria-labelledby="close-title">
+          <CardTitle id="close-title">Close the business</CardTitle>
+          <CardDescription>Stop trading on Lyra Pet. Upcoming bookings are cancelled and refunded, and your records stay.</CardDescription>
+          <Link href={`/b/${slug}/settings/close`} className={`${buttonVariants({ variant: "secondary" })} mt-4`}>Close the business</Link>
+        </Card>
+      ) : null}
     </div>
   );
 }

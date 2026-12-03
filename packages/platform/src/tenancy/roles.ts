@@ -29,6 +29,8 @@ export const PERMISSIONS = {
   "reports.view": ["owner", "manager"],
   /** Subscription plan and billing. */
   "billing.manage": ["owner"],
+  /** Close the business (ADR 0011). */
+  "business.close": ["owner"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

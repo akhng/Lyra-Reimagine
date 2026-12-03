@@ -38,6 +38,6 @@ Two schema problems made deletion unsafe:
 - Customers deleting their account never removes a salon's financial records.
 - Former staff appear as suspended members with their team name.
 - Follow-ups (not built):
-  - Self-service ownership transfer and business closure. Today these are by email.
+  - Self-service ownership transfer. Today this is by email. (Business closure is self-service since ADR 0011, and a closed business no longer blocks deletion.)
   - A "download my data" export (APP 12 access requests are handled by email).
 - If storage is unavailable, deletion fails safely with a message, rather than leaving photos behind.

@@ -1387,8 +1387,14 @@ isOneToOne: false
 "sync_payment_account":
 { Args: { "p_account": string,"p_business": string,"p_charges": boolean,"p_details": boolean,"p_payouts": boolean }; Returns: undefined
                            },
+"tidy_all_booking_requests":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "tidy_booking_requests":
 { Args: { "p_business": string }; Returns: number
+                           },
+"tidy_requests_internal":
+{ Args: { "p_business": string,"p_requester": string }; Returns: number
                            },
 "toggle_favourite_business":
 { Args: { "p_slug": string }; Returns: boolean

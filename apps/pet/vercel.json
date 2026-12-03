@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/jobs/maintenance/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "request-maintenance": {
+      "schedule": "*/15 * * * *",
+      "function": "api/jobs/maintenance"
+    }
+  }
+}

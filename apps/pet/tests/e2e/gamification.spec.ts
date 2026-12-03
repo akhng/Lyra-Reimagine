@@ -84,9 +84,8 @@ test("points, badges, reviews and rewards from one completed groom", async ({ pa
     const apptId = (await admin().from("booking_requests").select("appointment_id").eq("business_id", s.businessId).single()).data?.appointment_id ?? "";
     // Bring the groom to now, so it can be completed today.
     await admin().from("appointments").update({ starts_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), service_ends_at: new Date(Date.now() - 3_600_000).toISOString(), ends_at: new Date(Date.now() - 3_600_000).toISOString() }).eq("id", apptId);
+    // A finished appointment offers closing it in one tap (no check-in or in-progress steps).
     await page.goto(`/b/${s.slug}/appointments/${apptId}`);
-    await main.getByRole("button", { name: "Mark checked in" }).click();
-    await main.getByRole("button", { name: "Mark in progress" }).click();
     await main.getByRole("button", { name: "Mark completed" }).click();
     await expect(main.getByText("Completed", { exact: true }).first()).toBeVisible();
 

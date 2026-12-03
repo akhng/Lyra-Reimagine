@@ -122,6 +122,12 @@ A `before delete` trigger on `auth.users` then cancels requests the customer cou
 
 Booking requests, payments and memberships stay with the salon, with `requester_id` and `user_id` set to null. `/delete-account` is the public how-to page for the app stores.
 
+## Installable web app (ADR 0010)
+
+- `app/manifest.ts` and the icons in `public/icons` make the site installable.
+- `public/sw.js` (registered in production) only shows `public/offline.html` when a navigation fails offline; it caches nothing personal.
+- `/.well-known/assetlinks.json` (Android TWA) and `/.well-known/apple-app-site-association` (iOS) are built by `features/app-links` from `ANDROID_APP_PACKAGE`, `ANDROID_APP_SHA256` and `IOS_APP_ID`, and are empty until those are set.
+
 ## Private messages (ADR 0005)
 
 Pet owners message a salon from its listing, with or without a booking.

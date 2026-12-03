@@ -6,6 +6,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   async headers() {
     return [
+      // The service worker must be re-checked on every visit so fixes reach installed apps (ADR 0010).
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }] },
       {
         source: "/:path*",
         headers: [

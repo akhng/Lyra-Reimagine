@@ -129,6 +129,27 @@ A `before delete` trigger on `auth.users` then cancels requests the customer cou
 
 Booking requests, payments and memberships stay with the salon, with `requester_id` and `user_id` set to null. `/delete-account` is the public how-to page for the app stores.
 
+## Staff invitations and the team (ADR 0012)
+
+Owners and managers manage the team at `/b/<slug>/settings/team` (`features/team`).
+
+**Inviting.** `create_invitation` takes an email, a role, an optional name and the SHA-256 hash of a random token made by the app (`features/team/tokens.ts`). Only the hash is stored, and clients can't read even that (column grants). The invitation:
+- expires after 7 days;
+- replaces any pending invitation to the same address (that's how resending works);
+- is limited to 30 a day per business;
+- can be cancelled with `revoke_invitation`.
+
+The link (`/invite/<token>`) is emailed straight away (`sendDirectEmail`, not the outbox, so it's never stored). It's also shown once to the inviter, to share if the email doesn't arrive.
+
+**Joining.** `/invite/<token>` is public. `invitation_preview` says what the link is for. The invitee signs in, or signs up (the `next` link survives email confirmation), with the invited address. `accept_invitation` checks the verified email matches, then adds the membership, or reinstates a suspended one with the new role, and notifies the inviter.
+
+**Roles and removal.** `set_member_role` and `remove_member` follow `check_member_change`:
+- owners and managers only;
+- never yourself;
+- only owners touch owners or make owners.
+
+Because owners can't remove themselves, every business keeps an owner. Removal suspends the membership, so past appointments keep the groomer.
+
 ## Business closure (ADR 0011)
 
 An owner closes the business at `/b/<slug>/settings/close` (`features/closure`). The page shows `business_closure_summary` (requests to cancel, refunds, staff, finished appointments not yet completed, and appointments the salon booked itself, with contact details). The owner confirms by typing the business name. `close_business` then, in one transaction:

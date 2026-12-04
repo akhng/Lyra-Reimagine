@@ -81,7 +81,7 @@ export const serverSchema = clientSchema.extend({
    * (Play Console → App integrity) for /.well-known/assetlinks.json, and the iOS app's
    * "TEAMID.bundle.id" for /.well-known/apple-app-site-association. Unset until the apps exist.
    */
-  ANDROID_APP_PACKAGE: optionalMatching(/^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$/, "must be a package name like au.lyrapet.app"),
+  ANDROID_APP_PACKAGE: optionalMatching(/^[a-zA-Z]\w*(\.[a-zA-Z]\w*)+$/, "must be a package name like au.com.lyralife.pet"),
   ANDROID_APP_SHA256: fingerprints,
   IOS_APP_ID: optionalMatching(/^[A-Z0-9]{10}\.[A-Za-z0-9.-]+$/, "must be TEAMID.bundle.id, e.g. ABCDE12345.au.lyrapet.app"),
 });

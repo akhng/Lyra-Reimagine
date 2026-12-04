@@ -1,0 +1,61 @@
+{
+  "packageId": "au.com.lyralife.pet",
+  "host": "pet.lyra-life.com.au",
+  "name": "Lyra Pet",
+  "launcherName": "Lyra Pet",
+  "display": "standalone",
+  "themeColor": "#FFF8F0",
+  "themeColorDark": "#FFF8F0",
+  "navigationColor": "#FFF8F0",
+  "navigationColorDark": "#FFF8F0",
+  "navigationDividerColor": "#F0E2D2",
+  "navigationDividerColorDark": "#F0E2D2",
+  "backgroundColor": "#FFF8F0",
+  "enableNotifications": true,
+  "startUrl": "/home",
+  "iconUrl": "https://pet.lyra-life.com.au/icons/icon-512.png",
+  "maskableIconUrl": "https://pet.lyra-life.com.au/icons/maskable-512.png",
+  "monochromeIconUrl": "https://pet.lyra-life.com.au/icons/monochrome-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./upload-keystore.jks",
+    "alias": "upload"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Book a groom",
+      "shortName": "Book",
+      "url": "https://pet.lyra-life.com.au/me/book",
+      "chosenIconUrl": "https://pet.lyra-life.com.au/icons/icon-192.png"
+    },
+    {
+      "name": "My bookings",
+      "shortName": "Bookings",
+      "url": "https://pet.lyra-life.com.au/me/bookings",
+      "chosenIconUrl": "https://pet.lyra-life.com.au/icons/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-core 1.28.1",
+  "webManifestUrl": "https://pet.lyra-life.com.au/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fullScopeUrl": "https://pet.lyra-life.com.au/",
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}

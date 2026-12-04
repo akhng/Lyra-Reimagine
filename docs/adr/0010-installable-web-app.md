@@ -38,4 +38,4 @@ Both need a web app manifest and icons. The TWA also needs `/.well-known/assetli
 - Offline, people see a friendly page instead of a browser error. Nothing they've viewed is readable offline, by design.
 - Follow-ups:
   - Push notifications (needs a push service: web push on Android/desktop, APNs through Capacitor on iOS).
-  - The Android and iOS projects themselves, and setting the environment variables once they exist.
+  - The Android and iOS projects themselves, and setting the environment variables once they exist. (Android: ADR 0013.)

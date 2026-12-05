@@ -7,12 +7,15 @@ import { requestWhen } from "@/components/portal/when";
 import { myBookings } from "@/features/portal/queries";
 import { ACTIVE_REQUEST, STATUS_TEXT } from "@/features/portal/schemas";
 import { nowMs } from "@/features/scheduling/time";
+import { getSessionUser } from "@lyra/platform/auth/session";
+import { GuestBookings } from "@/components/guest/GuestPages";
 
 export const metadata: Metadata = { title: "Bookings" };
 const fmt = (iso: string, tz: string) => new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: tz }).format(new Date(iso));
 
 /** Requests waiting for a reply, upcoming appointments and grooming history, across every salon. */
 export default async function Bookings() {
+  if (!(await getSessionUser())) return <GuestBookings />;
   const { requests, appointments } = await myBookings();
   const now = nowMs();
   const waiting = requests.filter((r) => ACTIVE_REQUEST.includes(r.status));

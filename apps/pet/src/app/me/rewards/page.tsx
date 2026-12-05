@@ -5,12 +5,15 @@ import { Mascot } from "@/components/mascots/Mascot";
 import { PageHeader } from "@/components/PageHeader";
 import { awardLabel, levelFor } from "@/features/loyalty/engine";
 import { myLoyalty } from "@/features/loyalty/queries";
+import { getSessionUser } from "@lyra/platform/auth/session";
+import { GuestRewards } from "@/components/guest/GuestPages";
 
 export const metadata: Metadata = { title: "Rewards" };
 const REASON: Record<string, string> = { appointment: "Completed groom", birthday: "Birthday points", redemption: "Reward", reversal: "Reversed", adjustment: "Adjustment" };
 
 /** Loyalty points, levels, rewards and pets' milestone badges across the salons you visit. */
 export default async function Rewards() {
+  if (!(await getSessionUser())) return <GuestRewards />;
   const { salons, petAwards } = await myLoyalty();
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-8">

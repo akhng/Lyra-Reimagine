@@ -8,6 +8,8 @@ import { PetAvatar } from "@/components/PetAvatar";
 import { BookingWizard } from "@/components/portal/BookingWizard";
 import { listing, listingPaysOnline, listings, myFavourites, myOwnerPets } from "@/features/portal/queries";
 import { formatAud } from "@/features/services/pricing";
+import { getSessionUser } from "@lyra/platform/auth/session";
+import { GuestBook } from "@/components/guest/GuestPages";
 
 export const metadata: Metadata = { title: "Book a groom" };
 
@@ -17,6 +19,7 @@ export const metadata: Metadata = { title: "Book a groom" };
  * 3–7 run in the wizard.
  */
 export default async function Book({ searchParams }: { searchParams: Promise<{ pet?: string; salon?: string }> }) {
+  if (!(await getSessionUser())) return <GuestBook />;
   const sp = await searchParams;
   const [pets, salons, favourites] = await Promise.all([myOwnerPets(), listings(), myFavourites()]);
   const pet = pets.find((p) => p.id === sp.pet) ?? (pets.length === 1 ? pets[0] : undefined);

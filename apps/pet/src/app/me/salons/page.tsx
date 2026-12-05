@@ -7,13 +7,16 @@ import { PageHeader } from "@/components/PageHeader";
 import { FavouriteButton } from "@/components/portal/FavouriteButton";
 import { listings, myFavourites } from "@/features/portal/queries";
 import { formatAud } from "@/features/services/pricing";
+import { getSessionUser } from "@lyra/platform/auth/session";
+import { GuestFavourite } from "@/components/guest/GuestSalonActions";
 
 export const metadata: Metadata = { title: "Salons" };
 const TINTS = ["bg-primary-tint", "bg-mint-tint", "bg-coral-tint", "bg-sky-tint", "bg-butter-tint"];
 
-/** Grooming salons listed on Lyra Pet; favourites first. */
+/** Grooming salons listed on Lyra Pet; favourites first. Guests see the same list (ADR 0014). */
 export default async function Salons() {
-  const [all, favourites] = await Promise.all([listings(), myFavourites()]);
+  const guest = !(await getSessionUser());
+  const [all, favourites] = await Promise.all([listings(), guest ? new Set<string>() : myFavourites()]);
   const sorted = [...all].sort((a, b) => Number(favourites.has(b.slug)) - Number(favourites.has(a.slug)));
   return (
     <div className="flex flex-col gap-6">
@@ -29,7 +32,7 @@ export default async function Salons() {
                       {s.name}
                     </Link>
                   </h2>
-                  <FavouriteButton slug={s.slug} name={s.name} initial={favourites.has(s.slug)} />
+                  {guest ? <GuestFavourite slug={s.slug} name={s.name} /> : <FavouriteButton slug={s.slug} name={s.name} initial={favourites.has(s.slug)} />}
                 </div>
                 {s.headline ? <p className="text-sm text-ink/80">{s.headline}</p> : null}
                 <p className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-ink">

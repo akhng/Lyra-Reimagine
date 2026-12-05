@@ -14,6 +14,8 @@ import { myLoyalty } from "@/features/loyalty/queries";
 import { localToday } from "@/features/scheduling/time";
 import { ACTIVE_REQUEST } from "@/features/portal/schemas";
 import { nowMs } from "@/features/scheduling/time";
+import { getSessionUser } from "@lyra/platform/auth/session";
+import { GuestHome } from "@/components/guest/GuestHome";
 
 export const metadata: Metadata = { title: "My pets" };
 
@@ -21,6 +23,7 @@ const COMPLIMENTS = ["is looking fabulous today!", "says hello!", "is ready for 
 
 /** The pet owner's home: a welcome, their pets as illustrated cards, then the things they can do (all real data). */
 export default async function MeHome() {
+  if (!(await getSessionUser())) return <GuestHome />;
   const db = await createSupabaseServerClient();
   const [{ data: auth }, pets, bookings, favourites, loyalty, notifications] = await Promise.all([db.auth.getClaims(), myOwnerPets(), myBookings(), myFavourites(), myLoyalty(), myNotifications("customer", undefined, 20)]);
   const declined = notifications.filter((n) => n.kind === "request_rejected" && !n.readAt).map((n) => ({ id: n.id, data: n.data }));

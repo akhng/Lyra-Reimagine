@@ -5,11 +5,14 @@ import { Mascot } from "@/components/mascots/Mascot";
 import { ConversationList } from "@/components/messages/ConversationList";
 import { PageHeader } from "@/components/PageHeader";
 import { myConversations } from "@/features/messages/queries";
+import { getSessionUser } from "@lyra/platform/auth/session";
+import { GuestMessages } from "@/components/guest/GuestPages";
 
 export const metadata: Metadata = { title: "Messages" };
 
 /** The pet owner's conversations with salons (ADR 0005). */
 export default async function MyMessagesPage() {
+  if (!(await getSessionUser())) return <GuestMessages />;
   const list = await myConversations();
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">

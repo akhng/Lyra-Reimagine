@@ -3,11 +3,16 @@ import { CalendarHeart, CircleUserRound, Home, LogOut, MessageCircle, PawPrint, 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { cn } from "@lyra/ui";
+import { buttonVariants, cn } from "@lyra/ui";
 import { signOutAction } from "@/features/auth/actions";
 import { Brand } from "../Brand";
+import { authHref } from "../guest/auth-href";
 
-/** Pet owner portal shell (ADR 0003): a light top bar on larger screens, a thumb-friendly tab bar on phones. */
+/**
+ * Pet owner portal shell (ADR 0003): a light top bar on larger screens, a
+ * thumb-friendly tab bar on phones. A signed-out guest (ADR 0014) gets the
+ * same menu, with sign-in and sign-up in place of their account.
+ */
 type Item = { href: string; label: string; icon: LucideIcon; exact?: boolean };
 const ITEMS: Item[] = [
   { href: "/me", label: "Home", icon: Home, exact: true },
@@ -17,7 +22,7 @@ const ITEMS: Item[] = [
   { href: "/me/messages", label: "Messages", icon: MessageCircle },
 ];
 
-export function CustomerShell({ children, staff, bell, unreadMessages = 0 }: { children: ReactNode; staff: boolean; bell?: ReactNode; unreadMessages?: number }) {
+export function CustomerShell({ children, staff, bell, unreadMessages = 0, guest = false }: { children: ReactNode; staff: boolean; bell?: ReactNode; unreadMessages?: number; guest?: boolean }) {
   const badge = (i: Item) => (i.href === "/me/messages" && unreadMessages > 0 ? <span className="absolute top-1 right-2 size-2.5 rounded-full bg-coral" aria-hidden /> : null);
   const srBadge = (i: Item) => (i.href === "/me/messages" && unreadMessages > 0 ? <span className="sr-only">, {unreadMessages} unread</span> : null);
   const pathname = usePathname();
@@ -39,24 +44,35 @@ export function CustomerShell({ children, staff, bell, unreadMessages = 0 }: { c
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-1 text-sm">
-            {bell}
-            {staff ? (
-              <Link href="/home" className="hidden h-11 items-center rounded-full px-3 font-semibold text-primary-text hover:bg-surface-2 sm:inline-flex">
-                My business
+          {guest ? (
+            <div className="flex items-center gap-1 text-sm">
+              <Link href={authHref("login", pathname)} className={buttonVariants({ variant: "ghost", size: "sm", className: "h-11" })}>
+                Sign in
               </Link>
-            ) : null}
-            <Link href="/me/account" aria-current={pathname === "/me/account" ? "page" : undefined} className="inline-flex h-11 items-center gap-1 rounded-full px-3 font-semibold text-muted hover:bg-surface-2 hover:text-ink">
-              <CircleUserRound className="size-4" aria-hidden /> <span className="hidden sm:inline">Account</span>
-              <span className="sr-only sm:hidden">Account</span>
-            </Link>
-            <form action={signOutAction}>
-              <button type="submit" className="inline-flex h-11 items-center gap-1 rounded-full px-3 font-semibold text-muted hover:bg-surface-2 hover:text-ink">
-                <LogOut className="size-4" aria-hidden /> <span className="hidden sm:inline">Sign out</span>
-                <span className="sr-only sm:hidden">Sign out</span>
-              </button>
-            </form>
-          </div>
+              <Link href={authHref("signup", pathname)} className={buttonVariants({ size: "sm", className: "h-11" })}>
+                Sign up
+              </Link>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1 text-sm">
+              {bell}
+              {staff ? (
+                <Link href="/home" className="hidden h-11 items-center rounded-full px-3 font-semibold text-primary-text hover:bg-surface-2 sm:inline-flex">
+                  My business
+                </Link>
+              ) : null}
+              <Link href="/me/account" aria-current={pathname === "/me/account" ? "page" : undefined} className="inline-flex h-11 items-center gap-1 rounded-full px-3 font-semibold text-muted hover:bg-surface-2 hover:text-ink">
+                <CircleUserRound className="size-4" aria-hidden /> <span className="hidden sm:inline">Account</span>
+                <span className="sr-only sm:hidden">Account</span>
+              </Link>
+              <form action={signOutAction}>
+                <button type="submit" className="inline-flex h-11 items-center gap-1 rounded-full px-3 font-semibold text-muted hover:bg-surface-2 hover:text-ink">
+                  <LogOut className="size-4" aria-hidden /> <span className="hidden sm:inline">Sign out</span>
+                  <span className="sr-only sm:hidden">Sign out</span>
+                </button>
+              </form>
+            </div>
+          )}
         </div>
       </header>
       <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-6 outline-none sm:py-8">

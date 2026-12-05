@@ -54,9 +54,13 @@ export function toggle(list: TileId[], id: TileId): TileId[] {
   return list.includes(id) ? list.filter((t) => t !== id) : [...list, id];
 }
 
-/** Which tiles a role may see: money for owners and managers, booking requests for the front desk. */
+/**
+ * Which tiles a role may see: money for owners and managers, booking requests for the front desk.
+ * Groomers get their day, who's working and their achievements; the other tiles link to pages
+ * that aren't in a groomer's menu (features/business/menu.ts).
+ */
 export function allowedTiles(role: "owner" | "manager" | "receptionist" | "groomer"): TileId[] {
   if (role === "owner" || role === "manager") return [...TILE_IDS];
   if (role === "receptionist") return TILE_IDS.filter((t) => t !== "revenue");
-  return TILE_IDS.filter((t) => t !== "revenue" && t !== "requests" && t !== "loyalty");
+  return ["today", "groomers", "achievements"];
 }

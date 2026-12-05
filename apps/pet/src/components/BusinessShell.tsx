@@ -5,33 +5,36 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { cn } from "@lyra/ui";
 import { signOutAction } from "@/features/auth/actions";
+import { menuFor, type MenuSection } from "@/features/business/menu";
 import { Brand } from "./Brand";
 import { Mascot } from "./mascots/Mascot";
 
 /**
- * Staff navigation for one business. Sections appear as each phase ships
- * (team next); nothing links to an unfinished page. Manage Payments is for
- * owners and managers only, matching who can see the page.
+ * Staff navigation for one business. Which sections show depends on the
+ * role (features/business/menu.ts): Manage Payments is for owners and
+ * managers; groomers see only the pages their day needs.
  */
 type Item = { href: string; label: string; icon: LucideIcon; exact?: boolean };
 
 export function BusinessShell({ slug, businessName, role, bell, unreadMessages = 0, children }: { slug: string; businessName: string; role: string; bell?: ReactNode; unreadMessages?: number; children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const items: Item[] = [
-    { href: `/b/${slug}`, label: "Dashboard", icon: LayoutDashboard, exact: true },
-    { href: `/b/${slug}/calendar`, label: "Calendar", icon: CalendarDays },
-    { href: `/b/${slug}/requests`, label: "Requests", icon: Inbox },
-    { href: `/b/${slug}/messages`, label: "Messages", icon: MessageCircle },
-    { href: `/b/${slug}/shifts`, label: "Shift board", icon: ClipboardList },
-    { href: `/b/${slug}/customers`, label: "Customers", icon: Users },
-    { href: `/b/${slug}/pets`, label: "Pets", icon: PawPrint },
-    { href: `/b/${slug}/grooming`, label: "Grooming records", icon: Scissors },
-    { href: `/b/${slug}/services`, label: "Services & pricing", icon: Tags },
-    { href: `/b/${slug}/waitlist`, label: "Waitlist", icon: ListTodo },
-    { href: `/b/${slug}/reviews`, label: "Reviews", icon: Star },
-    ...(role === "owner" || role === "manager" ? [{ href: `/b/${slug}/payments`, label: "Manage Payments", icon: CreditCard }] : []),
+  const sections = menuFor(role);
+  const all: Array<Item & { section: MenuSection }> = [
+    { section: "dashboard", href: `/b/${slug}`, label: "Dashboard", icon: LayoutDashboard, exact: true },
+    { section: "calendar", href: `/b/${slug}/calendar`, label: "Calendar", icon: CalendarDays },
+    { section: "requests", href: `/b/${slug}/requests`, label: "Requests", icon: Inbox },
+    { section: "messages", href: `/b/${slug}/messages`, label: "Messages", icon: MessageCircle },
+    { section: "shifts", href: `/b/${slug}/shifts`, label: "Shift board", icon: ClipboardList },
+    { section: "customers", href: `/b/${slug}/customers`, label: "Customers", icon: Users },
+    { section: "pets", href: `/b/${slug}/pets`, label: "Pets", icon: PawPrint },
+    { section: "grooming", href: `/b/${slug}/grooming`, label: "Grooming records", icon: Scissors },
+    { section: "services", href: `/b/${slug}/services`, label: "Services & pricing", icon: Tags },
+    { section: "waitlist", href: `/b/${slug}/waitlist`, label: "Waitlist", icon: ListTodo },
+    { section: "reviews", href: `/b/${slug}/reviews`, label: "Reviews", icon: Star },
+    { section: "payments", href: `/b/${slug}/payments`, label: "Manage Payments", icon: CreditCard },
   ];
+  const items: Item[] = all.filter((i) => sections.includes(i.section));
   const active = (i: Item) => (i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(`${i.href}/`));
   // Settings sits beside the bell (not in the menu list), so the menu stays short and Sign out is always in view.
   const settingsHref = `/b/${slug}/settings`;
@@ -101,7 +104,7 @@ export function BusinessShell({ slug, businessName, role, bell, unreadMessages =
           <Brand href={`/b/${slug}`} inverted />
           <div className="flex items-center gap-1">
             {bell}
-            {settings}
+            {sections.includes("settings") ? settings : null}
           </div>
         </div>
         {/* The menu scrolls inside the sidebar if it can't fit, so the footer never spills onto the page. */}
@@ -116,7 +119,7 @@ export function BusinessShell({ slug, businessName, role, bell, unreadMessages =
         <Brand href={`/b/${slug}`} inverted />
         <div className="flex items-center gap-1">
           {bell}
-          {settings}
+          {sections.includes("settings") ? settings : null}
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="mobile-nav" className="grid size-11 place-items-center text-white" aria-label={open ? "Close menu" : "Open menu"}>
             {open ? <X className="size-6" aria-hidden /> : <Menu className="size-6" aria-hidden />}
           </button>

@@ -85,6 +85,13 @@ test("groomers see their tiles without money or booking requests", async ({ page
     await expect(main.getByRole("link", { name: "Today's appointments", exact: true })).toBeVisible();
     await expect(main.getByRole("link", { name: "Revenue & performance", exact: true })).toHaveCount(0);
     await expect(main.getByRole("link", { name: "Booking requests", exact: true })).toHaveCount(0);
+    for (const t of ["Customers & pets", "Grooming services", "Customer reviews"]) await expect(main.getByRole("link", { name: t, exact: true })).toHaveCount(0);
+    await expect(main.getByRole("link", { name: "Available groomers", exact: true })).toHaveAttribute("href", `/b/${b.slug}/shifts`);
+    // The menu holds only what a groomer's day needs, and there's no Settings button.
+    if (info.project.name !== "desktop") await page.getByRole("button", { name: "Open menu" }).click();
+    const menu = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+    await expect(menu.getByRole("link")).toHaveText(["Dashboard", "Calendar", "Messages", "Shift board", "Pets", "Grooming records"]);
+    await expect(page.getByRole("link", { name: "Settings", exact: true })).toHaveCount(0);
     await expect(main.getByRole("heading", { name: "Get set up" })).toHaveCount(0);
     await noSeriousViolations(page);
   } finally {

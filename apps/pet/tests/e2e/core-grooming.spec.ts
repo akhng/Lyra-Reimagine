@@ -190,7 +190,9 @@ test("a groomer sees pets and care notes but not customer contact details, and c
 
     await login(page, b.groomer.email, b.slug);
     const main = page.getByRole("main");
-    await navigate(page, "Customers");
+    // Customers isn't in a groomer's menu, but the page still opens (names only) from a direct link.
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Customers" })).toHaveCount(0);
+    await page.goto(`/b/${b.slug}/customers`);
     await expect(main.getByRole("link", { name: "Add customer" })).toHaveCount(0);
     const search = main.getByRole("searchbox", { name: "Search customers" });
     await search.fill("0499111");
@@ -218,7 +220,7 @@ test("a groomer sees pets and care notes but not customer contact details, and c
     await expect(main.getByText("Very happy")).toBeVisible();
 
     // Services are read-only for groomers.
-    await navigate(page, "Services & pricing");
+    await page.goto(`/b/${b.slug}/services`);
     await expect(main.getByRole("heading", { name: "Add a service" })).toHaveCount(0);
   } finally {
     await b.cleanup();

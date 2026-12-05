@@ -43,6 +43,6 @@ describe("tiles by role", () => {
     expect(allowedTiles("owner")).toContain("revenue");
     expect(allowedTiles("receptionist")).not.toContain("revenue");
     expect(allowedTiles("receptionist")).toContain("requests");
-    expect(allowedTiles("groomer")).toEqual(["today", "groomers", "customers", "services", "reviews", "achievements"]);
+    expect(allowedTiles("groomer")).toEqual(["today", "groomers", "achievements"]);
   });
 });

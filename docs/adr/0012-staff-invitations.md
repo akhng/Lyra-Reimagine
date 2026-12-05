@@ -33,3 +33,11 @@ The schema had roles and an `invited` member status from the start, but no way t
 - An invite email can fail, for example if the provider isn't configured. The copy-link fallback covers that, and nothing is retried in the background.
 - The `invited` member status stays unused: an invitation is its own row until accepted.
 - Production Supabase's redirect allow list must cover `https://<domain>/**`, as local does, so the confirmation link can return to `/invite/<token>`.
+
+## Update (2026-12-05): a groomer's menu
+
+A salon owner testing the Android app saw a newly joined groomer with almost the owner's menu and took it for owner access. The permissions were right (read-only pages, no customer contact details, nothing saved), but the menu didn't show it. The staff menu now follows the role (`features/business/menu.ts`):
+
+- Groomers see Dashboard, Calendar, Messages, Shift board, Pets and Grooming records, with no Settings button. Their dashboard shows Today, Available groomers (opening the shift board) and Achievements.
+- Owners and managers see everything. Front desk sees everything except Manage Payments, as before.
+- The hidden pages still open read-only from a direct link. Permissions stay in `roles.ts` and RLS; the menu is presentation only.

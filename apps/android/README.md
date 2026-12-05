@@ -58,15 +58,32 @@ download the `.aab` from the run's **Artifacts** (unzip it first).
 1. **Create app**: name *Lyra Pet*, app, free, default language English (Australia).
 2. **Test and release → Testing → Internal testing → Create new release**. Accept Play App
    Signing when asked, upload the `.aab`, and roll it out to yourself as a tester.
-3. **Test and release → Setup → App signing** (called *App integrity* in some versions): copy both
-   **SHA-256 certificate fingerprints**, the app signing key's and the upload key's.
+3. **Collect every signing fingerprint.** Play Console's boxes are not enough on their own: on
+   the first release the certificate Play actually signed with was not the one shown as the app
+   signing key. So take both:
+   - **Protect with Play → App integrity → Play app signing → Settings**: the SHA-256 of the app
+     signing key (classic and, if shown, post-quantum) and of the upload key.
+   - **The certificate in the real APK**: App bundle explorer → the version → **Downloads** →
+     *Signed, universal APK*, then in PowerShell run
+     `.\tools\apk-certificates.ps1 "$HOME\Downloads\<file>.apk"` (`keytool` can't read these
+     APKs). Every fingerprint it prints must be in the list.
 4. In **Vercel → Settings → Environment Variables** (Production), set:
    - `ANDROID_APP_PACKAGE` = `au.com.lyralife.pet`
-   - `ANDROID_APP_SHA256` = the two fingerprints, separated by a comma
-   Redeploy, then open `https://pet.lyra-life.com.au/.well-known/assetlinks.json`: it should list
-   the package and both fingerprints.
-5. Install the app from the internal testing link. It should open with **no browser bar**. If a
-   bar with the web address shows, the fingerprints or package name don't match.
+   - `ANDROID_APP_SHA256` = all the fingerprints, separated by commas, no spaces
+
+   **Redeploy** (a saved variable reaches the site only on the next deployment), then check in a
+   private window that `https://pet.lyra-life.com.au/.well-known/assetlinks.json` lists them. Ask
+   Google directly whether a fingerprint is linked:
+   `https://digitalassetlinks.googleapis.com/v1/assetlinks:check?source.web.site=https://pet.lyra-life.com.au&relation=delegate_permission/common.handle_all_urls&target.android_app.package_name=au.com.lyralife.pet&target.android_app.certificate.sha256_fingerprint=<fingerprint>`
+   should answer `"linked": true`. The site lets Google and browsers keep the file for 5 minutes.
+5. Install from the **Internal testing** link (not the *internal app sharing* link on the bundle's
+   Downloads page: that route signs with yet another key). It should open with **no browser
+   bar**. If the ✕ and web address show: uninstall, clear Chrome's cache (Settings → Apps →
+   Chrome → Storage & cache), restart, reinstall. Still there → run step 3's script again.
+
+Fingerprints in use (December 2026): `DE:37:B4:…:73:3A`, `3A:71:46:…:66:06` (Play Console app
+signing keys), `CC:B9:1C:…:9C:B5` (the certificate on the Play-signed APK) and `A7:9E:EF:…:8D:13`
+(upload key).
 
 ### 5. Before the public release
 

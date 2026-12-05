@@ -28,3 +28,7 @@ ADR 0010 made the site installable and published `/.well-known/assetlinks.json` 
 - Until `ANDROID_APP_PACKAGE` and `ANDROID_APP_SHA256` are set in Vercel, the app shows a browser address bar.
 - The Android SDK can't be downloaded in the cloud session where this was built, so CI is the build check.
 - Follow-ups: web push notifications; the iOS app (Capacitor, needs an Apple Developer account).
+
+## Update (2026-12-05): which fingerprints
+
+On the first internal release the APK Play delivered was signed with a certificate (`CC:B9…`) that Play Console did not show as the app signing key, so Chrome kept the browser bar until it was added. `ANDROID_APP_SHA256` now lists every Play Console signing fingerprint (classic, post-quantum, upload) plus the certificate read from the Play-signed APK with `apps/android/tools/apk-certificates.ps1`. `assetlinks.json` and `apple-app-site-association` are cached for 5 minutes instead of an hour, so a fingerprint change takes effect quickly.

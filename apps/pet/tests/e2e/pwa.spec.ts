@@ -9,7 +9,7 @@ test("the site is installable: a manifest with working icons, and home-screen ic
   expect(href).toBe("/manifest.webmanifest");
   const manifest = await (await request.get(href ?? "")).json();
   expect(manifest).toMatchObject({ name: "Lyra Pet", start_url: "/home", display: "standalone" });
-  expect(manifest.icons.map((i: { purpose: string }) => i.purpose)).toEqual(["any", "any", "maskable"]);
+  expect(manifest.icons.map((i: { purpose: string }) => i.purpose)).toEqual(["any", "any", "maskable", "monochrome"]);
   const apple = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
   for (const src of [...manifest.icons.map((i: { src: string }) => i.src), apple ?? ""]) {
     const res = await request.get(src);

@@ -5,5 +5,5 @@ import { appleAppSiteAssociation } from "@/features/app-links/links";
 export const dynamic = "force-dynamic";
 
 export function GET() {
-  return Response.json(appleAppSiteAssociation(serverEnv().IOS_APP_ID), { headers: { "Cache-Control": "public, max-age=3600" } });
+  return Response.json(appleAppSiteAssociation(serverEnv().IOS_APP_ID), { headers: { "Cache-Control": "public, max-age=300" } });
 }

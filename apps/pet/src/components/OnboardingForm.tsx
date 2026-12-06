@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useActionState, useState } from "react";
 import { Button, Card, FormField, Input, Select } from "@lyra/ui";
 import { slugify } from "@lyra/platform/tenancy/slug";
@@ -7,6 +8,7 @@ import { AU_TIMEZONES } from "@/features/business/schemas";
 
 /** Business registration: name, booking link, time zone and first location. Creates the tenant atomically. */
 export function OnboardingForm() {
+  const t = useTranslations("staff.onboarding");
   const [state, action, pending] = useActionState(createBusinessAction, undefined);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -14,18 +16,18 @@ export function OnboardingForm() {
   const shownSlug = slugEdited ? slug : slugify(name);
   return (
     <Card className="p-8">
-      <h1 className="font-display text-2xl font-bold">Set up your grooming business</h1>
-      <p className="mt-1 text-sm text-muted">You can change these details later in Settings.</p>
+      <h1 className="font-display text-2xl font-bold">{t("title")}</h1>
+      <p className="mt-1 text-sm text-muted">{t("subtitle")}</p>
       <form action={action} className="mt-6 flex flex-col gap-5" noValidate>
         {state?.error ? (
           <p role="alert" className="rounded-[var(--radius-control)] bg-danger-tint px-3 py-2 text-sm text-danger">
             {state.error}
           </p>
         ) : null}
-        <FormField id="name" label="Business name" error={state?.fields?.name}>
+        <FormField id="name" label={t("name")} error={state?.fields?.name}>
           {(p) => <Input {...p} name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" required />}
         </FormField>
-        <FormField id="slug" label="Booking link" hint={`Customers will book at /book/${shownSlug || "your-business"}`} error={state?.fields?.slug}>
+        <FormField id="slug" label={t("slug")} hint={t("slugHint", { slug: shownSlug || "your-business" })} error={state?.fields?.slug}>
           {(p) => (
             <Input
               {...p}
@@ -41,7 +43,7 @@ export function OnboardingForm() {
             />
           )}
         </FormField>
-        <FormField id="timezone" label="Time zone" error={state?.fields?.timezone}>
+        <FormField id="timezone" label={t("timezone")} error={state?.fields?.timezone}>
           {(p) => (
             <Select {...p} name="timezone" defaultValue="Australia/Melbourne">
               {AU_TIMEZONES.map((t) => (
@@ -52,11 +54,11 @@ export function OnboardingForm() {
             </Select>
           )}
         </FormField>
-        <FormField id="locationName" label="First location" hint="For example your salon's suburb, or “Mobile van”." error={state?.fields?.locationName}>
-          {(p) => <Input {...p} name="locationName" placeholder="Main location" />}
+        <FormField id="locationName" label={t("location")} hint={t("locationHint")} error={state?.fields?.locationName}>
+          {(p) => <Input {...p} name="locationName" placeholder={t("locationPlaceholder")} />}
         </FormField>
         <Button type="submit" size="lg" disabled={pending}>
-          {pending ? "Setting up…" : "Create business"}
+          {pending ? t("creating") : t("create")}
         </Button>
       </form>
     </Card>

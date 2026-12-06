@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useActionState, useTransition } from "react";
 import { Badge, Button } from "@lyra/ui";
 import { FormStatus, TextField } from "@/components/FormBits";
@@ -8,6 +9,7 @@ type Reward = { id: string; name: string; description: string | null; cost_point
 
 /** The rewards customers can spend points on (redeemed by the front desk). */
 export function RewardsManager({ slug, rewards, canEdit }: { slug: string; rewards: Reward[]; canEdit: boolean }) {
+  const t = useTranslations("loyal");
   const [state, action, pending] = useActionState(addRewardAction.bind(null, slug), undefined);
   const [toggling, start] = useTransition();
   return (
@@ -20,29 +22,29 @@ export function RewardsManager({ slug, rewards, canEdit }: { slug: string; rewar
                 <span className="block font-semibold text-ink">{r.name}</span>
                 {r.description ? <span className="block text-sm text-muted">{r.description}</span> : null}
               </span>
-              <Badge tone="butter">{r.cost_points} pts</Badge>
-              {!r.active ? <Badge>Paused</Badge> : null}
+              <Badge tone="butter">{t("pts", { count: r.cost_points })}</Badge>
+              {!r.active ? <Badge>{t("paused")}</Badge> : null}
               {canEdit ? (
                 <Button type="button" variant="ghost" size="sm" disabled={toggling} onClick={() => start(async () => void (await setRewardActiveAction(slug, r.id, !r.active)))}>
-                  {r.active ? "Pause" : "Offer again"}
+                  {r.active ? t("pause") : t("offerAgain")}
                 </Button>
               ) : null}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted">No rewards yet. Add one so customers have something to save for.</p>
+        <p className="text-sm text-muted">{t("noRewards")}</p>
       )}
       {canEdit ? (
         <form action={action} className="flex flex-col gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-border p-4" noValidate>
-          <FormStatus state={state} saved="Reward added." />
+          <FormStatus state={state} saved={t("added")} />
           <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-            <TextField name="name" label="Reward" state={state} placeholder="e.g. Free nail trim" />
-            <TextField name="cost" label="Points needed" inputMode="numeric" state={state} />
+            <TextField name="name" label={t("reward")} state={state} placeholder={t("rewardExample")} />
+            <TextField name="cost" label={t("cost")} inputMode="numeric" state={state} />
           </div>
-          <TextField name="description" label="Details (optional)" state={state} />
+          <TextField name="description" label={t("details")} state={state} />
           <Button type="submit" variant="secondary" disabled={pending} className="self-start">
-            {pending ? "Adding…" : "Add reward"}
+            {pending ? t("adding") : t("add")}
           </Button>
         </form>
       ) : null}

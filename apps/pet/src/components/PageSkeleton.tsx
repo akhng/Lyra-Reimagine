@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { cn } from "@lyra/ui";
 
 /**
@@ -6,13 +7,14 @@ import { cn } from "@lyra/ui";
  * the body is a pulse shaped like what's coming.
  */
 export function PageSkeleton({ title, width = "max-w-5xl", variant = "list", rows = 5 }: { title: string; width?: string; variant?: "list" | "calendar" | "board"; rows?: number }) {
+  const t = useTranslations("staff");
   return (
     <div className={cn("mx-auto flex flex-col gap-5", width)} aria-busy="true" aria-live="polite">
       <div>
         <h1 className="font-display text-3xl font-bold text-ink">{title}</h1>
         <Bar className="mt-1 h-4 w-72 max-w-full" />
       </div>
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">{t("loading")}</span>
       {variant === "calendar" ? (
         <>
           <Bar className="h-11 w-full sm:w-96" />

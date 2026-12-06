@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { admin, noSeriousViolations, uniqueEmail } from "./helpers";
+import { admin, noSeriousViolations, signIn, uniqueEmail, uniqueSlug } from "./helpers";
 
 /**
  * Languages (ADR 0015): English, Simplified Chinese, Vietnamese, Japanese and
@@ -65,5 +65,42 @@ test("a signed-in person's language follows them to a new device", async ({ page
     await noSeriousViolations(page);
   } finally {
     if (data.user) await db.auth.admin.deleteUser(data.user.id);
+  }
+});
+
+test("salon screens follow the staff member's language, and tax invoices stay in English", async ({ page }, info) => {
+  const db = admin();
+  const email = uniqueEmail("lang-staff", info.project.name);
+  const { data } = await db.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true, user_metadata: { full_name: "Min-jun Kim", intent: "business", locale: "ko" } });
+  if (!data.user) throw new Error("createUser failed");
+  const slug = uniqueSlug("lang", info.project.name);
+  const biz = (await db.from("businesses").insert({ name: "Hangul Grooming", slug, timezone: "Australia/Sydney", created_by: data.user.id }).select("id").single()).data;
+  try {
+    if (!biz) throw new Error("business insert failed");
+    await db.from("business_members").insert({ business_id: biz.id, user_id: data.user.id, role: "owner", display_name: "Min-jun" });
+    await db.from("locations").insert({ business_id: biz.id, name: "Studio", timezone: "Australia/Sydney" });
+    await signIn(page, email, PASSWORD);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ko-KR");
+
+    await page.goto(`/b/${slug}/settings/hours`);
+    await expect(page.getByRole("heading", { level: 1, name: "영업시간 및 온라인 예약" })).toBeVisible();
+    // On phones and tablets the menu sits behind a button.
+    const menu = page.getByRole("button", { name: "메뉴 열기" });
+    if (await menu.isVisible()) await menu.click();
+    await expect(page.getByRole("navigation", { name: "주 메뉴" }).getByRole("link", { name: "캘린더" }).first()).toBeVisible();
+    // Weekdays come from the formatter, so they read naturally in Korean.
+    await expect(page.getByRole("group", { name: "월요일" }).first()).toBeVisible();
+    await noSeriousViolations(page);
+
+    await page.goto(`/b/${slug}/payments`);
+    await expect(page.getByRole("heading", { level: 1, name: "결제 관리" })).toBeVisible();
+    await expect(page.getByText("세금 계산서는 영어로 제공돼요.")).toBeVisible();
+    const invoice = page.getByRole("heading", { name: /^(Tax invoice|Fees so far) · / });
+    await expect(invoice).toBeVisible();
+    await expect(invoice.locator("xpath=ancestor-or-self::*[@lang][1]")).toHaveAttribute("lang", "en-AU");
+    await noSeriousViolations(page);
+  } finally {
+    if (biz) await db.from("businesses").delete().eq("id", biz.id);
+    await db.auth.admin.deleteUser(data.user.id);
   }
 });

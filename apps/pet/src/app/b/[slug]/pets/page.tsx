@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { PawPrint, Search } from "lucide-react";
 import Link from "next/link";
 import { EmptyState, Input, buttonVariants } from "@lyra/ui";
@@ -8,28 +9,31 @@ import { PetAvatar } from "@/components/PetAvatar";
 import { listPets } from "@/features/pets/queries";
 import { param } from "@/lib/params";
 import { Mascot } from "@/components/mascots/Mascot";
+import { breedText } from "@/components/portal/pet-text";
 
-export const metadata: Metadata = { title: "Pets" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("spet"))("title") };
+}
 
 export default async function Pets({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { slug } = await params;
   const q = param((await searchParams).q).trim();
   const { business } = await requireBusiness(slug);
-  const pets = await listPets(business.id, q);
+  const [pets, t, cust, petsT] = await Promise.all([listPets(business.id, q), getTranslations("spet"), getTranslations("cust"), getTranslations("pets")]);
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <PageHeader title="Pets" description="Every pet you groom. Add a pet from its owner's page." />
+      <PageHeader title={t("title")} description={t("intro")} />
       <form role="search" className="flex gap-2" action={`/b/${slug}/pets`}>
-        <label htmlFor="q" className="sr-only">Search pets</label>
-        <Input id="q" name="q" type="search" defaultValue={q} placeholder="Pet name or breed" className="flex-1" />
-        <button type="submit" className={buttonVariants({ variant: "secondary" })}><Search className="size-4" aria-hidden /> Search</button>
+        <label htmlFor="q" className="sr-only">{t("search")}</label>
+        <Input id="q" name="q" type="search" defaultValue={q} placeholder={t("searchHint")} className="flex-1" />
+        <button type="submit" className={buttonVariants({ variant: "secondary" })}><Search className="size-4" aria-hidden /> {cust("searchButton")}</button>
       </form>
       {pets.length === 0 ? (
         <EmptyState art={<Mascot name="mochi" mood="happy" className="w-28" />}
           icon={<PawPrint />}
-          title={q ? "No matching pets" : "No pets yet"}
-          description={q ? "Try another name or breed." : "Pets are added from their owner's profile."}
-          action={q ? undefined : <Link href={`/b/${slug}/customers`} className={buttonVariants()}>Go to customers</Link>}
+          title={q ? t("noMatchTitle") : t("noneTitle")}
+          description={q ? t("noMatchBody") : t("noneBody")}
+          action={q ? undefined : <Link href={`/b/${slug}/customers`} className={buttonVariants()}>{t("goCustomers")}</Link>}
         />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -39,7 +43,7 @@ export default async function Pets({ params, searchParams }: { params: Promise<{
                 <PetAvatar url={p.photoUrl} species={p.species} />
                 <span className="min-w-0">
                   <span className="block font-semibold">{p.name}</span>
-                  <span className="block truncate text-sm text-muted">{p.breed ?? p.species} · {p.customers.first_name} {p.customers.last_name ?? ""}</span>
+                  <span className="block truncate text-sm text-muted">{breedText(petsT, p.breed, p.species)} · {p.customers.first_name} {p.customers.last_name ?? ""}</span>
                 </span>
               </Link>
             </li>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { Card } from "@lyra/ui";
 import { requireBusiness } from "@lyra/platform/tenancy/context";
@@ -7,24 +8,28 @@ import { PageHeader } from "@/components/PageHeader";
 import { ListingForm } from "@/components/requests/ListingForm";
 import { marketplaceProfile } from "@/features/requests/queries";
 
-export const metadata: Metadata = { title: "Lyra Pet listing" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("req"))("listingTitle") };
+}
 
 export default async function ListingSettings({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { business, role } = await requireBusiness(slug);
-  const listing = await marketplaceProfile(business.id);
+  const [listing, t] = await Promise.all([marketplaceProfile(business.id), getTranslations("req")]);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <PageHeader title="Lyra Pet listing" description="Let pet owners find your salon and send booking requests you confirm." back={{ href: `/b/${slug}/settings`, label: "Settings" }} />
+      <PageHeader title={t("listingTitle")} description={t("listingIntro")} back={{ href: `/b/${slug}/settings`, label: t("settings") }} />
       <Card>
         <ListingForm slug={slug} listing={listing} canEdit={can(role, "business.edit")} />
       </Card>
       <p className="text-sm text-muted">
-        Customers see services marked &ldquo;bookable online&rdquo; in{" "}
-        <Link href={`/b/${slug}/services`} className="font-semibold text-primary-text hover:underline">
-          Services &amp; pricing
-        </Link>
-        , your opening hours and your cancellation policy. Requests arrive under Requests for your front desk to confirm.
+        {t.rich("listingFooter", {
+          link: (c) => (
+            <Link href={`/b/${slug}/services`} className="font-semibold text-primary-text hover:underline">
+              {c}
+            </Link>
+          ),
+        })}
       </p>
     </div>
   );

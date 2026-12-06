@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { cn } from "@lyra/ui";
 import { moveAppointmentAction } from "@/features/scheduling/actions";
-import { STATUS_LABEL, type AppointmentStatus } from "@/features/scheduling/schemas";
+import type { AppointmentStatus } from "@/features/scheduling/schemas";
+import { apptStatusText } from "@/components/staff-text";
 import { fromLocal, minutesToHhmm } from "@/features/scheduling/time";
 
 export type GridAppointment = { id: string; columnKey: string; groomerId: string; date: string; startMin: number; serviceEndMin: number; blockEndMin: number; status: AppointmentStatus; title: string; detail: string; online: boolean; needsClosing: boolean };
@@ -20,6 +22,8 @@ const PX_PER_MIN = 1.2;
  * and the appointment page has a keyboard-friendly reschedule form.
  */
 export function CalendarGrid({ slug, timeZone, columns, appointments, startMin, endMin, canMove }: { slug: string; timeZone: string; columns: GridColumn[]; appointments: GridAppointment[]; startMin: number; endMin: number; canMove: boolean }) {
+  const t = useTranslations("sched");
+  const staff = useTranslations("staff");
   const router = useRouter();
   const [dragging, setDragging] = useState<string | null>(null);
   const [message, setMessage] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
@@ -41,7 +45,7 @@ export function CalendarGrid({ slug, timeZone, columns, appointments, startMin, 
     if (minute === a.startMin && col.groomerId === a.groomerId && col.date === a.date) return;
     start(async () => {
       const r = await moveAppointmentAction(slug, { id, startsAt: new Date(fromLocal(col.date, minute, timeZone)).toISOString(), groomerId: col.groomerId });
-      setMessage(r.ok ? { tone: "ok", text: `Moved to ${minutesToHhmm(minute)}${col.groomerId !== a.groomerId ? ` with ${col.label}` : ""}.` } : { tone: "error", text: r.error ?? "That move didn't work." });
+      setMessage(r.ok ? { tone: "ok", text: col.groomerId !== a.groomerId ? t("grid.movedWith", { time: minutesToHhmm(minute), name: col.label }) : t("grid.moved", { time: minutesToHhmm(minute) }) } : { tone: "error", text: r.error ?? t("grid.moveFailed") });
       router.refresh();
     });
   }
@@ -49,7 +53,7 @@ export function CalendarGrid({ slug, timeZone, columns, appointments, startMin, 
   return (
     <div className="flex flex-col gap-2">
       <p role={message?.tone === "error" ? "alert" : "status"} aria-live="polite" className={cn("min-h-5 text-sm", message?.tone === "error" ? "text-danger" : "text-success")}>
-        {pending ? "Moving…" : message?.text}
+        {pending ? t("grid.moving") : message?.text}
       </p>
       <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border bg-surface">
         <div className="grid min-w-[40rem]" style={{ gridTemplateColumns: `4rem repeat(${columns.length}, minmax(9rem, 1fr))` }}>
@@ -102,12 +106,12 @@ export function CalendarGrid({ slug, timeZone, columns, appointments, startMin, 
                       dragging === a.id && "opacity-60",
                     )}
                     style={{ top: (a.startMin - startMin) * PX_PER_MIN, height: Math.max(22, (a.serviceEndMin - a.startMin) * PX_PER_MIN) }}
-                    aria-label={`${minutesToHhmm(a.startMin)}–${minutesToHhmm(a.serviceEndMin)} ${a.title}, ${STATUS_LABEL[a.status]}${a.online ? ", booked online" : ""}${a.needsClosing ? ", finished, not marked completed" : ""}`}
+                    aria-label={`${minutesToHhmm(a.startMin)}–${minutesToHhmm(a.serviceEndMin)} ${a.title}, ${apptStatusText(staff, a.status)}${a.online ? t("grid.online") : ""}${a.needsClosing ? t("grid.unclosed") : ""}`}
                   >
                     <span className="block font-semibold text-text tabular">
                       {minutesToHhmm(a.startMin)} {a.title}
                     </span>
-                    {a.needsClosing ? <span className="block font-semibold text-coral-text">Mark completed</span> : null}
+                    {a.needsClosing ? <span className="block font-semibold text-coral-text">{t("markCompleted")}</span> : null}
                     <span className="block truncate text-muted">{a.detail}</span>
                   </Link>
                 ))}

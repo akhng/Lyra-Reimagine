@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { requireBusiness } from "@lyra/platform/tenancy/context";
 import { GroomingRecordForm } from "@/components/grooming/GroomingRecordForm";
@@ -11,7 +12,9 @@ import { getAppointment } from "@/features/scheduling/queries";
 import { toLocal } from "@/features/scheduling/time";
 import { param, uuidOr404 } from "@/lib/params";
 
-export const metadata: Metadata = { title: "Record a groom" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("spet"))("groomTitle") };
+}
 
 export default async function RecordGroom({ params, searchParams }: { params: Promise<{ slug: string; id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { slug, id: rawId } = await params;
@@ -20,13 +23,14 @@ export default async function RecordGroom({ params, searchParams }: { params: Pr
   const { business, userId } = await requireBusiness(slug);
   const [pet, team, services] = await Promise.all([getPet(business.id, id), listTeam(business.id), listServices(business.id, { activeOnly: true })]);
   if (!pet) notFound();
+  const t = await getTranslations("spet");
   const me = team.find((m) => m.userId === userId);
   // From an appointment: prefill its groomer, date and services (matched by name, as appointments keep a snapshot).
   const appt = /^[0-9a-f-]{36}$/.test(appointmentParam) ? await getAppointment(business.id, appointmentParam) : null;
   const fromAppt = appt && appt.petId === id ? appt : null;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      <PageHeader title={`Record a groom for ${pet.name}`} back={{ href: `/b/${slug}/pets/${id}`, label: pet.name }} />
+      <PageHeader title={t("groomFor", { name: pet.name })} back={{ href: `/b/${slug}/pets/${id}`, label: pet.name }} />
       <GroomingRecordForm
         slug={slug}
         businessId={business.id}

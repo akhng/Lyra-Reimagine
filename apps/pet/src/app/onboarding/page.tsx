@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { requireUser } from "@lyra/platform/auth/session";
 import { Brand } from "@/components/Brand";
 import { OnboardingForm } from "@/components/OnboardingForm";
 
-export const metadata: Metadata = { title: "Set up your business" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("staff.titles"))("onboarding") };
+}
 
 export default async function Onboarding() {
   await requireUser();

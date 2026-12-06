@@ -1,5 +1,7 @@
+import { useTranslations } from "next-intl";
 import { PageSkeleton } from "@/components/PageSkeleton";
 
 export default function Loading() {
-  return <PageSkeleton title="Booking requests" />;
+  const t = useTranslations("req");
+  return <PageSkeleton title={t("heading")} />;
 }

@@ -19,12 +19,6 @@ export const invitationPreviewSchema = z.object({
 export type InvitationPreview = z.infer<typeof invitationPreviewSchema>;
 
 export const ROLE_LABELS: Record<(typeof ROLES)[number], string> = { owner: "Owner", manager: "Manager", receptionist: "Front desk", groomer: "Groomer" };
-export const ROLE_DESCRIPTIONS: Record<(typeof ROLES)[number], string> = {
-  owner: "Everything, including payments, closing the business and managing owners.",
-  manager: "Runs the business day to day: settings, team, customers and reports.",
-  receptionist: "Bookings, requests, customers and payments.",
-  groomer: "Their own calendar, the shift board and pet care notes. No customer contact details.",
-};
 
 export const TEAM_ERRORS: Record<string, string> = {
   not_found: "That isn't available any more. Refresh the page and try again.",

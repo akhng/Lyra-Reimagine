@@ -2,15 +2,16 @@
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Button, Card, CardTitle } from "@lyra/ui";
 import { setAppointmentStatusAction } from "@/features/scheduling/actions";
 import { closingOptions } from "@/features/scheduling/closing";
 import type { AppointmentStatus } from "@/features/scheduling/schemas";
+import { apptStatusText, statusLowerText } from "@/components/staff-text";
 
 export type ClosingItem = { id: string; status: AppointmentStatus; title: string; when: string };
 
-const LABEL: Partial<Record<AppointmentStatus, string>> = { completed: "Completed", no_show: "No-show" };
 const SHOWN = 6;
 
 /**
@@ -18,6 +19,9 @@ const SHOWN = 6;
  * counts them in revenue, loyalty points and visit history, so it's one tap here.
  */
 export function CloseAppointments({ slug, items, calendarHref }: { slug: string; items: ClosingItem[]; calendarHref: string }) {
+  const t = useTranslations("staff.dashboard.close");
+  const staff = useTranslations("staff");
+  const sched = useTranslations("sched");
   const router = useRouter();
   const [pending, start] = useTransition();
   const [busy, setBusy] = useState<string | null>(null);
@@ -28,16 +32,16 @@ export function CloseAppointments({ slug, items, calendarHref }: { slug: string;
       const res = await setAppointmentStatusAction(slug, { id, status });
       setBusy(null);
       if (res.ok) router.refresh();
-      else setErrors((e) => ({ ...e, [id]: res.error ?? "That didn't work. Please try again." }));
+      else setErrors((e) => ({ ...e, [id]: res.error ?? t("failed") }));
     });
   const more = items.length - SHOWN;
   return (
     <Card aria-labelledby="close-title" className="border-warning/50 bg-warning-tint">
       <CardTitle id="close-title">
-        {items.length === 1 ? "1 finished appointment to close" : `${items.length} finished appointments to close`}
+        {t("title", { count: items.length })}
       </CardTitle>
       <p className="mt-1 text-sm text-text">
-        These have finished but aren&apos;t marked <strong>completed</strong>. Until they are, they don&apos;t count towards revenue, loyalty points or the pet&apos;s visit history.
+        {t.rich("body", { strong: (c) => <strong>{c}</strong> })}
       </p>
       <ul className="mt-4 flex flex-col divide-y divide-border rounded-[var(--radius-control)] bg-surface">
         {items.slice(0, SHOWN).map((a) => (
@@ -48,8 +52,8 @@ export function CloseAppointments({ slug, items, calendarHref }: { slug: string;
             </Link>
             <div className="flex flex-wrap items-center gap-2">
               {closingOptions(a.status).map((s) => (
-                <Button key={s} type="button" variant={s === "completed" ? "primary" : "secondary"} disabled={pending && busy === a.id} onClick={() => close(a.id, s)} aria-label={`Mark ${a.title} ${LABEL[s]?.toLowerCase()}`}>
-                  {s === "completed" ? <CheckCircle2 className="size-4" aria-hidden /> : null} {LABEL[s]}
+                <Button key={s} type="button" variant={s === "completed" ? "primary" : "secondary"} disabled={pending && busy === a.id} onClick={() => close(a.id, s)} aria-label={t("mark", { title: a.title, status: statusLowerText(sched, s) })}>
+                  {s === "completed" ? <CheckCircle2 className="size-4" aria-hidden /> : null} {apptStatusText(staff, s)}
                 </Button>
               ))}
             </div>
@@ -63,7 +67,7 @@ export function CloseAppointments({ slug, items, calendarHref }: { slug: string;
       </ul>
       {more > 0 ? (
         <Link href={calendarHref} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary-text hover:underline">
-          {more} more on the calendar
+          {t("more", { count: more })}
         </Link>
       ) : null}
     </Card>

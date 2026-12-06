@@ -4,6 +4,7 @@ import { rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useS
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, GripVertical, Maximize2, Minimize2, Pin, PinOff, RotateCcw, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { Button, cn } from "@lyra/ui";
 import { saveDashboardLayoutAction } from "@/features/dashboard/actions";
@@ -18,6 +19,7 @@ export type TileView = { title: string; href: string; action: string; tint: stri
  * link, so dragging is never the only way in.
  */
 export function Board({ slug, initial, tiles }: { slug: string; initial: Layout; tiles: Partial<Record<TileId, TileView>> }) {
+  const b = useTranslations("staff.dashboard.board");
   const available = (Object.keys(tiles) as TileId[]).filter((t) => tiles[t]);
   const [layout, setLayout] = useState(initial);
   const [editing, setEditing] = useState(false);
@@ -50,28 +52,28 @@ export function Board({ slug, initial, tiles }: { slug: string; initial: Layout;
     <section aria-labelledby="board-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="board-title" className="font-display text-2xl font-semibold text-ink">
-          Your board
+          {b("title")}
         </h2>
         <div className="flex items-center gap-3">
           <p aria-live="polite" className="text-xs text-muted">
-            {status === "saving" ? "Saving your layout…" : status === "saved" ? "Layout saved" : status === "error" ? "Couldn't save your layout. Try again." : ""}
+            {status === "saving" ? b("saving") : status === "saved" ? b("saved") : status === "error" ? b("error") : ""}
           </p>
           {editing ? (
             <Button type="button" variant="ghost" size="sm" onClick={() => update(normaliseLayout({}))}>
-              <RotateCcw aria-hidden /> Reset
+              <RotateCcw aria-hidden /> {b("reset")}
             </Button>
           ) : null}
           <Button type="button" variant={editing ? "primary" : "secondary"} size="sm" aria-pressed={editing} onClick={() => setEditing(!editing)}>
-            <SlidersHorizontal aria-hidden /> {editing ? "Done" : "Customise"}
+            <SlidersHorizontal aria-hidden /> {editing ? b("done") : b("customise")}
           </Button>
         </div>
       </div>
       {editing && hidden.length ? (
         <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-card)] border-2 border-dashed border-border p-3">
-          <span className="text-sm text-muted">Hidden tiles:</span>
+          <span className="text-sm text-muted">{b("hidden")}</span>
           {hidden.map((t) => (
             <Button key={t} type="button" variant="secondary" size="sm" onClick={() => update({ ...layout, hidden: toggle(layout.hidden, t) })}>
-              <Eye aria-hidden /> Show {tiles[t]?.title}
+              <Eye aria-hidden /> {b("show", { title: tiles[t]?.title ?? "" })}
             </Button>
           ))}
         </div>
@@ -88,19 +90,19 @@ export function Board({ slug, initial, tiles }: { slug: string; initial: Layout;
                 <SortableTile key={id} id={id} tile={t} wide={layout.sizes[id] === "l"} pinned={layout.pinned.includes(id)}>
                   {editing ? (
                     <div className="relative z-10 flex flex-wrap gap-1.5 border-t border-ink/10 pt-3">
-                      <IconButton label={layout.pinned.includes(id) ? `Unpin ${t.title}` : `Pin ${t.title}`} onClick={() => update({ ...layout, pinned: toggle(layout.pinned, id) })}>
+                      <IconButton label={layout.pinned.includes(id) ? b("unpin", { title: t.title }) : b("pin", { title: t.title })} onClick={() => update({ ...layout, pinned: toggle(layout.pinned, id) })}>
                         {layout.pinned.includes(id) ? <PinOff /> : <Pin />}
                       </IconButton>
-                      <IconButton label={layout.sizes[id] === "l" ? `Make ${t.title} narrower` : `Make ${t.title} wider`} onClick={() => update({ ...layout, sizes: { ...layout.sizes, [id]: layout.sizes[id] === "l" ? "s" : "l" } })}>
+                      <IconButton label={layout.sizes[id] === "l" ? b("narrower", { title: t.title }) : b("wider", { title: t.title })} onClick={() => update({ ...layout, sizes: { ...layout.sizes, [id]: layout.sizes[id] === "l" ? "s" : "l" } })}>
                         {layout.sizes[id] === "l" ? <Minimize2 /> : <Maximize2 />}
                       </IconButton>
-                      <IconButton label={`Move ${t.title} earlier`} disabled={!before} onClick={() => before && update(moveTile(layout, id, before))}>
+                      <IconButton label={b("earlier", { title: t.title })} disabled={!before} onClick={() => before && update(moveTile(layout, id, before))}>
                         <ArrowLeft />
                       </IconButton>
-                      <IconButton label={`Move ${t.title} later`} disabled={!after} onClick={() => after && update(moveTile(layout, id, after))}>
+                      <IconButton label={b("later", { title: t.title })} disabled={!after} onClick={() => after && update(moveTile(layout, id, after))}>
                         <ArrowRight />
                       </IconButton>
-                      <IconButton label={`Hide ${t.title}`} onClick={() => update({ ...layout, hidden: toggle(layout.hidden, id) })}>
+                      <IconButton label={b("hide", { title: t.title })} onClick={() => update({ ...layout, hidden: toggle(layout.hidden, id) })}>
                         <EyeOff />
                       </IconButton>
                     </div>
@@ -124,6 +126,7 @@ function IconButton({ label, onClick, disabled, children }: { label: string; onC
 }
 
 function SortableTile({ id, tile, wide, pinned, children }: { id: TileId; tile: TileView; wide: boolean; pinned: boolean; children: ReactNode }) {
+  const b = useTranslations("staff.dashboard.board");
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id });
   return (
     <li
@@ -136,9 +139,9 @@ function SortableTile({ id, tile, wide, pinned, children }: { id: TileId; tile: 
           <Link href={tile.href} className="hover:underline">
             {tile.title}
           </Link>
-          {pinned ? <Pin className="ml-1.5 inline size-4 text-ink/60" aria-label="Pinned" /> : null}
+          {pinned ? <Pin className="ml-1.5 inline size-4 text-ink/60" aria-label={b("pinned")} /> : null}
         </h3>
-        <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={`Drag ${tile.title} to move it`} className="grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-full text-ink/60 hover:bg-surface/70 hover:text-ink active:cursor-grabbing">
+        <button type="button" ref={setActivatorNodeRef} {...attributes} {...listeners} aria-label={b("drag", { title: tile.title })} className="grid size-11 shrink-0 cursor-grab touch-none place-items-center rounded-full text-ink/60 hover:bg-surface/70 hover:text-ink active:cursor-grabbing">
           <GripVertical className="size-5" aria-hidden />
         </button>
       </div>

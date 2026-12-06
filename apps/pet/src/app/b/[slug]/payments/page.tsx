@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { Badge, Card, CardDescription, CardTitle } from "@lyra/ui";
 import { logger } from "@lyra/platform/logger";
 import { requireBusiness } from "@lyra/platform/tenancy/context";
@@ -11,7 +12,9 @@ import { syncAccount } from "@/features/payments/service";
 import { formatAud } from "@/features/services/pricing";
 import { nowMs } from "@/features/scheduling/time";
 
-export const metadata: Metadata = { title: "Manage Payments" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("pay"))("title") };
+}
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -40,61 +43,62 @@ export default async function PaymentsSettingsPage({ params, searchParams }: { p
   const rows = canSee ? await monthPayments(business.id, month) : [];
   const freeUntil = canSee ? await feeFreeUntil(business.id) : null;
   const isFree = inFreePeriod(freeUntil, nowMs());
-  const freeUntilLabel = freeUntil ? new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: business.timezone }).format(new Date(freeUntil)) : null;
-  const status = !account ? { label: "Not connected", tone: "neutral" as const } : account.charges_enabled ? { label: "Taking payments", tone: "success" as const } : account.details_submitted ? { label: "Stripe is reviewing", tone: "warning" as const } : { label: "Setup incomplete", tone: "warning" as const };
+  const [t, format] = await Promise.all([getTranslations("pay"), getFormatter()]);
+  const freeUntilLabel = freeUntil ? format.dateTime(new Date(freeUntil), { day: "numeric", month: "long", year: "numeric", timeZone: business.timezone }) : null;
+  const status = !account ? { label: t("status.none"), tone: "neutral" as const } : account.charges_enabled ? { label: t("status.live"), tone: "success" as const } : account.details_submitted ? { label: t("status.review"), tone: "warning" as const } : { label: t("status.incomplete"), tone: "warning" as const };
 
   if (!canSee) {
     return (
       <div className="mx-auto flex max-w-4xl flex-col gap-6">
-        <PageHeader title="Manage Payments" />
-        <Card><p className="text-ink">Only owners and managers can see payments.</p></Card>
+        <PageHeader title={t("title")} />
+        <Card><p className="text-ink">{t("onlyManagers")}</p></Card>
       </div>
     );
   }
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
-      <PageHeader title="Manage Payments" description="Take payment in full when customers book through Lyra Pet." />
+      <PageHeader title={t("title")} description={t("intro")} />
 
       <Card aria-labelledby="stripe-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <CardTitle id="stripe-title">Stripe account</CardTitle>
+          <CardTitle id="stripe-title">{t("stripe")}</CardTitle>
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
-        <CardDescription>Payments go straight to your own Stripe account and are paid out to your bank by Stripe. Lyra Pet never holds your money or sees card details.</CardDescription>
+        <CardDescription>{t("stripeHint")}</CardDescription>
         <div className="mt-4">
           {!configured ? (
-            <p className="text-sm text-muted">Online payments aren&apos;t switched on for Lyra Pet yet. Customers keep paying at the salon.</p>
+            <p className="text-sm text-muted">{t("notOn")}</p>
           ) : role !== "owner" ? (
-            <p className="text-sm text-muted">{account?.charges_enabled ? "Customers pay when they book." : "Ask the business owner to connect Stripe."}</p>
+            <p className="text-sm text-muted">{account?.charges_enabled ? t("paysOnBooking") : t("askOwner")}</p>
           ) : account?.charges_enabled ? (
-            <p className="text-sm text-ink">Customers pay when they book. Payouts {account.payouts_enabled ? "are on" : "start once Stripe has verified your bank details"}.</p>
+            <p className="text-sm text-ink">{account.payouts_enabled ? t("payoutsOn") : t("payoutsPending")}</p>
           ) : account?.details_submitted ? (
             <div className="flex flex-col gap-3">
-              <p className="text-sm text-ink">You&apos;ve sent your details. Stripe switches on card payments once it has checked them, usually within minutes. If Stripe needs anything else, it asks on the next screen.</p>
-              <ConnectStripe slug={slug} label="Check your Stripe details" />
+              <p className="text-sm text-ink">{t("submitted")}</p>
+              <ConnectStripe slug={slug} label={t("check")} />
             </div>
           ) : (
-            <ConnectStripe slug={slug} label={account ? "Finish setting up Stripe" : "Connect Stripe"} />
+            <ConnectStripe slug={slug} label={account ? t("finish") : t("connect")} />
           )}
         </div>
       </Card>
 
       <Card aria-labelledby="fees-title">
-        <CardTitle id="fees-title">What Lyra Pet charges</CardTitle>
+        <CardTitle id="fees-title">{t("fees")}</CardTitle>
         <ul className="mt-3 flex list-disc flex-col gap-1 pl-5 text-sm text-ink">
-          <li>Using Lyra Pet is free. There&apos;s no subscription.</li>
+          <li>{t("free")}</li>
           {freeUntilLabel ? (
             <li className="font-semibold">
-              {isFree ? `No service fee until ${freeUntilLabel}: your first ${FREE_PERIOD_MONTHS} months on Lyra Pet are free.` : `Your first ${FREE_PERIOD_MONTHS} months free ended on ${freeUntilLabel}.`}
+              {isFree ? t("freeUntil", { date: freeUntilLabel, months: FREE_PERIOD_MONTHS }) : t("freeEnded", { date: freeUntilLabel, months: FREE_PERIOD_MONTHS })}
             </li>
           ) : null}
           <li>
-            {isFree ? "After that, a" : "A"} service fee of {FEE_BPS / 100}% (GST included) on bookings paid through the app, e.g. {formatAud(475)} on a {formatAud(9500)} groom.
+            {t(isFree ? "feeAfter" : "fee", { percent: FEE_BPS / 100, fee: formatAud(475), price: formatAud(9500) })}
           </li>
-          <li>Stripe&apos;s card processing fees are charged to your Stripe account by Stripe.</li>
-          <li>If you decline a request, it expires or the customer cancels, the customer is refunded in full and the service fee is returned to you.</li>
-          <li>Appointments you book yourself, or paid at the salon, have no fee.</li>
+          <li>{t("stripeFees")}</li>
+          <li>{t("refunds")}</li>
+          <li>{t("ownBookings")}</li>
         </ul>
       </Card>
 

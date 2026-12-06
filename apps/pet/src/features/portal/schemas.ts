@@ -91,11 +91,3 @@ export function petAge(dob: string | null, estimate: number | null, today = new 
   }
   return estimate !== null ? { kind: "about", count: estimate } : null;
 }
-
-/** English age for staff screens (translated in a later phase, ADR 0015). */
-export function ageLabel(dob: string | null, estimate: number | null, today = new Date()): string | null {
-  const a = petAge(dob, estimate, today);
-  if (!a) return null;
-  const unit = a.kind === "months" ? (a.count === 1 ? "month" : "months") : a.count === 1 ? "year" : "years";
-  return `${a.kind === "about" ? "About " : ""}${a.count} ${unit}`;
-}

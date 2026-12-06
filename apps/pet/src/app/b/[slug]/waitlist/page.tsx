@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { ListPlus } from "lucide-react";
 import Link from "next/link";
 import { Badge, Card, CardTitle, EmptyState, buttonVariants } from "@lyra/ui";
@@ -14,9 +15,9 @@ import { listServices } from "@/features/services/queries";
 import { listTeam } from "@/features/team/queries";
 import { Mascot } from "@/components/mascots/Mascot";
 
-export const metadata: Metadata = { title: "Waitlist" };
-
-const dayLabel = (d: string) => new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getTranslations("wait"))("title") };
+}
 
 /** /b/[slug]/waitlist — customers wanting an earlier slot, with openings found from current hours and bookings. */
 export default async function WaitlistPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -36,6 +37,8 @@ export default async function WaitlistPage({ params }: { params: Promise<{ slug:
   ]);
   const location = setup.locations.find((l) => !l.isMobile) ?? setup.locations[0];
   const canManage = can(role, "appointments.manage");
+  const [t, format] = await Promise.all([getTranslations("wait"), getFormatter()]);
+  const dayLabel = (d: string) => format.dateTime(new Date(`${d}T00:00:00Z`), { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   const openingsFor = (e: (typeof entries)[number]) => {
     if (!location) return [];
     const from = e.earliest_on > today ? e.earliest_on : today;
@@ -55,9 +58,9 @@ export default async function WaitlistPage({ params }: { params: Promise<{ slug:
   const customers = (rows ?? []).map((c) => ({ id: c.id, name: `${c.first_name} ${c.last_name ?? ""}`.trim(), pets: c.pets.filter((p) => !p.archived_at).map((p) => ({ id: p.id, name: p.name, size: p.size, breed: p.breed })) }));
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
-      <PageHeader title="Waitlist" description="Customers who want an earlier or specific slot. Openings are worked out from today's hours and bookings." />
+      <PageHeader title={t("title")} description={t("intro")} />
       {entries.length === 0 ? (
-        <EmptyState art={<Mascot name="luna" mood="sleepy" className="w-28" />} icon={<ListPlus />} title="Nobody is waiting" description="Add a customer when they'd like an earlier slot than you can offer. Lyra Pet shows openings as soon as they appear." />
+        <EmptyState art={<Mascot name="luna" mood="sleepy" className="w-28" />} icon={<ListPlus />} title={t("emptyTitle")} description={t("emptyBody")} />
       ) : (
         <ul className="flex flex-col gap-3">
           {entries.map((e) => {
@@ -69,21 +72,21 @@ export default async function WaitlistPage({ params }: { params: Promise<{ slug:
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold">{e.pets.name} · {e.customers.first_name} {e.customers.last_name ?? ""}</p>
-                      <p className="text-sm text-muted">{dayLabel(e.earliest_on)} – {dayLabel(e.latest_on)}{wanted.length ? ` · ${wanted.join(", ")}` : ""}{e.preferred_groomer_id ? ` · prefers ${team.find((m) => m.id === e.preferred_groomer_id)?.name ?? "a groomer"}` : ""}</p>
+                      <p className="text-sm text-muted">{dayLabel(e.earliest_on)} – {dayLabel(e.latest_on)}{wanted.length ? ` · ${format.list(wanted)}` : ""}{e.preferred_groomer_id ? ` · ${t("prefers", { name: team.find((m) => m.id === e.preferred_groomer_id)?.name ?? t("aGroomer") })}` : ""}</p>
                       {e.notes ? <p className="mt-1 text-sm">{e.notes}</p> : null}
                     </div>
-                    <Badge tone={e.status === "offered" ? "primary" : "neutral"}>{e.status === "offered" ? "Offered" : "Waiting"}</Badge>
+                    <Badge tone={e.status === "offered" ? "primary" : "neutral"}>{e.status === "offered" ? t("offered") : t("waiting")}</Badge>
                   </div>
                   {openings.length ? (
                     <div>
-                      <p className="mb-2 text-sm font-medium">Openings</p>
+                      <p className="mb-2 text-sm font-medium">{t("openings")}</p>
                       <div className="flex flex-wrap gap-2">
                         {openings.map((o) => canManage ? (
                           <Link key={`${o.date}-${o.time}`} href={`/b/${slug}/appointments/new?customer=${e.customer_id}&pet=${e.pet_id}&date=${o.date}&time=${o.time}&groomer=${o.groomerId}`} className={buttonVariants({ variant: "secondary", size: "sm" })}>{dayLabel(o.date)} {o.time}</Link>
                         ) : <span key={`${o.date}-${o.time}`} className="text-sm">{dayLabel(o.date)} {o.time}</span>)}
                       </div>
                     </div>
-                  ) : <p className="text-sm text-muted">No openings in their window yet.</p>}
+                  ) : <p className="text-sm text-muted">{t("noOpenings")}</p>}
                   {canManage ? <WaitlistStatus slug={slug} id={e.id} status={e.status} /> : null}
                 </Card>
               </li>
@@ -93,7 +96,7 @@ export default async function WaitlistPage({ params }: { params: Promise<{ slug:
       )}
       {canManage ? (
         <Card aria-labelledby="add-title">
-          <CardTitle id="add-title">Add to waitlist</CardTitle>
+          <CardTitle id="add-title">{t("add")}</CardTitle>
           <div className="mt-3"><WaitlistForm slug={slug} customers={customers} services={services.map((s) => ({ id: s.id, name: s.name }))} groomers={team.map((m) => ({ id: m.id, name: m.name }))} today={today} /></div>
         </Card>
       ) : null}

@@ -67,15 +67,3 @@ export const PET_COLUMNS: Record<keyof PetInput, string> = {
 export function toPetRow(p: PetInput): PetRow {
   return Object.fromEntries(Object.entries(p).map(([k, v]) => [PET_COLUMNS[k as keyof PetInput], v])) as PetRow;
 }
-
-/** Age label from date of birth (preferred) or the estimate, as of `today` (YYYY-MM-DD). */
-export function ageLabel(dob: string | null, estimate: number | null, today: string): string | null {
-  if (dob) {
-    const [y, m, d] = dob.split("-").map(Number) as [number, number, number];
-    const [ty, tm, td] = today.split("-").map(Number) as [number, number, number];
-    let months = (ty - y) * 12 + (tm - m) - (td < d ? 1 : 0);
-    if (months < 0) months = 0;
-    return months < 24 ? `${months} month${months === 1 ? "" : "s"}` : `${Math.floor(months / 12)} years`;
-  }
-  return estimate !== null ? `About ${estimate} year${estimate === 1 ? "" : "s"}` : null;
-}

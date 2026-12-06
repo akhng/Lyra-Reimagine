@@ -356,6 +356,7 @@
     "numberUpTo": "Nhập số từ 0 đến {max}.",
     "breedLineUnreadable": "Không đọc được “{line}”. Mỗi dòng một giống, ví dụ “Golden Retriever: 130”.",
     "priceInDollars": "Nhập giá bằng đô la, ví dụ 85 hoặc 85.50",
+    "listingNeedsPostcode": "Hãy thêm mã bưu chính của tiệm trong Cài đặt > Địa điểm trước khi đăng, để chủ thú cưng biết tiệm cách họ bao xa.",
     "checkField": "Hãy kiểm tra mục này."
   },
   "guest": {
@@ -505,6 +506,30 @@
     "callSalon": "Việc khác, hãy gọi {salon} theo số {phone}.",
     "seeBooking": "Xem lịch hẹn",
     "confirmedIntro": "Chi tiết lịch hẹn có trong ứng dụng:"
+  },
+  "near": {
+    "whereTitle": "Bạn ở đâu?",
+    "whereBody": "Cho chúng tôi biết khu bạn ở, chúng tôi sẽ hiện các tiệm gần bạn nhất trước.",
+    "label": "Khu vực hoặc mã bưu chính",
+    "placeholder": "ví dụ Richmond hoặc 3121",
+    "useLocation": "Dùng vị trí của tôi",
+    "locating": "Đang tìm khu vực của bạn…",
+    "locateFailed": "Không tìm được khu vực của bạn. Hãy nhập tay.",
+    "noMatches": "Không có khu vực phù hợp. Hãy thử mã bưu chính.",
+    "suggestions": "{count, plural, =0 {Không có gợi ý} other {# gợi ý}}",
+    "suggestionsLabel": "Khu vực phù hợp",
+    "near": "Gần {place}",
+    "change": "Đổi",
+    "away": "Cách khoảng {km} km",
+    "far": "Xa bạn · khoảng {km} km",
+    "farTitle": "{salon} cách {suburb} khoảng {km} km",
+    "farBody": "Xa hơn {limit} km. Hãy chắc rằng bạn có thể đến đưa và đón thú cưng.",
+    "confirmTitle": "Đặt lịch với tiệm cách khoảng {km} km?",
+    "confirmBody": "{salon} cách {suburb} khoảng {km} km, xa hơn {limit} km. Hãy chắc rằng bạn có thể đến đưa và đón thú cưng.",
+    "confirmYes": "Có, đặt lịch với {salon}",
+    "confirmNo": "Chọn tiệm gần hơn",
+    "farNote": "{salon} cách bạn khoảng {km} km.",
+    "credit": "Khoảng cách là ước tính, dùng dữ liệu mã bưu chính của GeoNames (CC BY 4.0)."
   },
   "ntext": {
     "yourPet": "Thú cưng của bạn",

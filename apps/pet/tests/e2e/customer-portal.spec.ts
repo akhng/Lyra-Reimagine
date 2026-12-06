@@ -22,7 +22,7 @@ async function salon(project: string, opts: { bookableOnline?: boolean; tag?: st
   const biz = (await db.from("businesses").insert({ name, slug, timezone: TZ, created_by: ownerId }).select("id").single()).data;
   if (!biz) throw new Error("business insert failed");
   const member = (await db.from("business_members").insert({ business_id: biz.id, user_id: ownerId, role: "owner", display_name: "Olive" }).select("id").single()).data;
-  const location = (await db.from("locations").insert({ business_id: biz.id, name: "Studio", timezone: TZ, suburb: "Carlton" }).select("id").single()).data;
+  const location = (await db.from("locations").insert({ business_id: biz.id, name: "Studio", timezone: TZ, suburb: "Carlton", state: "VIC", postcode: "3053" }).select("id").single()).data;
   const days = [1, 2, 3, 4, 5, 6, 7];
   await db.from("location_hours").insert(days.map((weekday) => ({ business_id: biz.id, location_id: location?.id ?? "", weekday, opens: "08:00", closes: "18:00" })));
   await db.from("staff_hours").insert(days.map((weekday) => ({ business_id: biz.id, member_id: member?.id ?? "", location_id: location?.id ?? "", weekday, starts: "08:00", ends: "18:00" })));

@@ -12,6 +12,10 @@ import { formatAud } from "@/features/services/pricing";
 import { getSessionUser } from "@lyra/platform/auth/session";
 import { GuestFavourite, GuestMessage, GuestRequest } from "@/components/guest/GuestSalonActions";
 
+import { DistanceCredit, DistanceTag, FarWarning } from "@/components/region/NearbyBar";
+import { myPlace } from "@/features/region/cookie";
+import { FAR_KM, isFar, roundKm } from "@/features/region/distance";
+import { nearestLocationKm } from "@/features/region/near";
 import { titled } from "@/i18n/metadata";
 
 export const generateMetadata = titled("salon");
@@ -21,8 +25,9 @@ const weekdayDate = (d: number) => new Date(Date.UTC(2024, 0, d));
 export default async function Salon({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const guest = !(await getSessionUser());
-  const [s, favourites, t, format] = await Promise.all([listing(slug), guest ? new Set<string>() : myFavourites(), getTranslations("salons"), getFormatter()]);
+  const [s, favourites, t, format, place, near] = await Promise.all([listing(slug), guest ? new Set<string>() : myFavourites(), getTranslations("salons"), getFormatter(), myPlace(), getTranslations("near")]);
   if (!s) notFound();
+  const km = nearestLocationKm(place, s.locations);
   const bookable = s.accepting && s.services.length > 0;
   // Guests see the same page; its actions ask them to sign up first (ADR 0014).
   const actions = guest ? (
@@ -46,6 +51,7 @@ export default async function Salon({ params }: { params: Promise<{ slug: string
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={s.name} description={s.headline ?? undefined} back={{ href: "/me/salons", label: t("back") }} actions={actions} />
+      {place && km !== null && isFar(km) ? <FarWarning title={near("farTitle", { salon: s.name, km: roundKm(km), suburb: place.suburb })} body={near("farBody", { limit: FAR_KM })} /> : null}
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <Card>
           <h2 className="font-display text-xl font-semibold text-ink">{t("servicesTitle")}</h2>
@@ -70,6 +76,11 @@ export default async function Salon({ params }: { params: Promise<{ slug: string
                 <Phone className="size-4" aria-hidden /> {s.phone}
               </p>
             ) : null}
+            {km !== null ? (
+              <p className="relative z-10 mt-3">
+                <DistanceTag km={km} />
+              </p>
+            ) : null}
             <Mascot name={s.mascot} mood="happy" className="mx-auto mt-2 w-28" />
           </Card>
           <Card>
@@ -86,6 +97,7 @@ export default async function Salon({ params }: { params: Promise<{ slug: string
             </dl>
             {s.policy?.text ? <p className="mt-3 text-xs text-muted">{s.policy.text}</p> : null}
           </Card>
+          {km !== null ? <DistanceCredit /> : null}
         </div>
       </div>
     </div>

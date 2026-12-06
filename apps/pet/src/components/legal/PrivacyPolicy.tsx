@@ -24,6 +24,7 @@ export function PrivacyPolicy({ details }: { details: LegalDetails }) {
         <li>Your account: name, email address and password. Passwords are stored only as a secure hash.</li>
         <li>Contact details you give a salon, such as phone number, address (for mobile grooming) and how you&apos;d like to be contacted.</li>
         <li>Your pets: name, species, breed, date of birth, coat, photos, and the care information you choose to share, such as allergies, medical notes and behaviour.</li>
+        <li>Your suburb, postcode and state, if you tell us where you are (by typing it or choosing &ldquo;Use my location&rdquo;), so we can show how far salons are from you. If you use your device&apos;s location, we only use it to find the nearest suburb; we don&apos;t store your exact location.</li>
         <li>Booking requests, bookings, grooming history, reviews, loyalty points and rewards.</li>
         <li>Messages you send to salons through Lyra Pet.</li>
         <li>Payment records: amount, status and refunds. Card details go directly to Stripe; we never see or store them.</li>
@@ -38,12 +39,14 @@ export function PrivacyPolicy({ details }: { details: LegalDetails }) {
       <h3>Automatically</h3>
       <ul>
         <li>Sign-in cookies that keep you signed in. We don&apos;t use advertising or analytics cookies.</li>
+        <li>Preference cookies that remember your language and the suburb you chose, so you don&apos;t have to choose again.</li>
         <li>Technical logs (such as request times and error details) to keep the service secure and working. We design these logs to leave out names, contact details, pet care notes and payment details.</li>
       </ul>
 
       <h2>3. How we use it</h2>
       <ul>
         <li>To run your account and the service, including booking requests, confirmations, notifications and messages.</li>
+        <li>To show salons near you, nearest first, and to tell you when a salon is far from you.</li>
         <li>To send you emails about your bookings, such as confirmations and declined requests.</li>
         <li>To process payments, refunds and service fees, and to issue tax invoices.</li>
         <li>To keep Lyra Pet safe: preventing fraud and misuse, and handling reports about conversations.</li>

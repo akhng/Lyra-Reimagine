@@ -356,6 +356,7 @@
     "numberUpTo": "Enter a number from 0 to {max}.",
     "breedLineUnreadable": "Couldn't read “{line}”. Use one breed per line, like “Golden Retriever: 130”.",
     "priceInDollars": "Enter a price in dollars, e.g. 85 or 85.50",
+    "listingNeedsPostcode": "Add your salon's postcode in Settings, Locations, before listing it, so pet owners can see how far away you are.",
     "checkField": "Check this field."
   },
   "guest": {
@@ -505,6 +506,30 @@
     "callSalon": "For anything else, call {salon} on {phone}.",
     "seeBooking": "See your booking",
     "confirmedIntro": "Your booking details are in the app:"
+  },
+  "near": {
+    "whereTitle": "Where are you?",
+    "whereBody": "Tell us your suburb and we'll show salons near you, nearest first.",
+    "label": "Suburb or postcode",
+    "placeholder": "e.g. Richmond or 3121",
+    "useLocation": "Use my location",
+    "locating": "Finding your suburb…",
+    "locateFailed": "We couldn't find your suburb. Type it instead.",
+    "noMatches": "No suburbs match. Try a postcode.",
+    "suggestions": "{count, plural, =0 {No suggestions} one {# suggestion} other {# suggestions}}",
+    "suggestionsLabel": "Matching suburbs",
+    "near": "Near {place}",
+    "change": "Change",
+    "away": "About {km} km away",
+    "far": "Far from you · about {km} km",
+    "farTitle": "{salon} is about {km} km from {suburb}",
+    "farBody": "That's more than {limit} km away. Make sure you can get there for drop-off and pick-up.",
+    "confirmTitle": "Book with a salon about {km} km away?",
+    "confirmBody": "{salon} is about {km} km from {suburb}, more than {limit} km away. Make sure you can get there for drop-off and pick-up.",
+    "confirmYes": "Yes, book with {salon}",
+    "confirmNo": "Choose a nearer salon",
+    "farNote": "{salon} is about {km} km from you.",
+    "credit": "Distances are approximate, using postcode data from GeoNames (CC BY 4.0)."
   },
   "ntext": {
     "yourPet": "Your pet",

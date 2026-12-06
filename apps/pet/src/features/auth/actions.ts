@@ -8,6 +8,8 @@ import { logger } from "@lyra/platform/logger";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 import { rememberLocale } from "@/features/i18n/cookie";
 import { isLocale, localeFromTag } from "@/i18n/locales";
+import { myPlace, rememberPlace } from "@/features/region/cookie";
+import { findPlace } from "@/features/region/places";
 import { signInMessage, signUpMessage } from "./messages";
 
 export type AuthState = { error?: string; fields?: Record<string, string> } | undefined;
@@ -34,7 +36,7 @@ export async function signUpAction(_prev: AuthState, form: FormData): Promise<Au
     email: parsed.data.email,
     password: parsed.data.password,
     // After confirming, back to where they started (an invite link), else home. The language they signed up in goes with the account.
-    options: { data: { full_name: parsed.data.fullName, intent, locale: localeFromTag(await getLocale()) }, emailRedirectTo: `${serverEnv().APP_URL}/auth/callback?next=${encodeURIComponent(safeNextPath(String(form.get("next") ?? "")))}` },
+    options: { data: { full_name: parsed.data.fullName, intent, locale: localeFromTag(await getLocale()), ...placeMeta(await myPlace()) }, emailRedirectTo: `${serverEnv().APP_URL}/auth/callback?next=${encodeURIComponent(safeNextPath(String(form.get("next") ?? "")))}` },
   });
   if (error) {
     // Codes and statuses only — never the email address.
@@ -56,9 +58,12 @@ export async function signInAction(_prev: AuthState, form: FormData): Promise<Au
     logger.warn({ code: error.code, status: error.status }, "sign-in failed");
     return { error: (await getTranslations("auth.errors"))(signInMessage(error)) };
   }
-  // The language saved on their account follows them to this device.
+  // The language and suburb saved on their account follow them to this device.
   const saved = data.user?.user_metadata?.locale;
   if (isLocale(saved)) await rememberLocale(saved);
+  const meta = data.user?.user_metadata ?? {};
+  const savedPlace = typeof meta.postcode === "string" && typeof meta.suburb === "string" ? findPlace(meta.postcode, meta.suburb) : null;
+  if (savedPlace) await rememberPlace(savedPlace);
   redirect(safeNextPath(String(form.get("next") ?? "")));
 }
 
@@ -69,3 +74,6 @@ export async function signOutAction(form?: FormData) {
   const next = form?.get("next");
   redirect(typeof next === "string" && next ? `/login?next=${encodeURIComponent(safeNextPath(next))}` : "/login");
 }
+
+/** A suburb chosen before signing up goes onto the new account. */
+const placeMeta = (p: Awaited<ReturnType<typeof myPlace>>) => (p ? { country: "AU", state: p.state, postcode: p.postcode, suburb: p.suburb } : {});

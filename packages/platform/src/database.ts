@@ -1161,6 +1161,9 @@ isOneToOne: false
 "account_deletion_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"au_state_code":
+{ Args: { "p": string }; Returns: string
+                           },
 "auto_allocate":
 { Args: { "p_request": string }; Returns: string
                            },

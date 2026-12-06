@@ -62,6 +62,11 @@ export async function saveListingAction(slug: string, _prev: FormState, form: Fo
   if (!parsed.success) return { fields: await fieldText(parsed.error.issues) };
   const v = parsed.data;
   const db = await createSupabaseServerClient();
+  // Listed salons need a postcode so pet owners can see how far away they are (ADR 0016).
+  if (v.listed) {
+    const { count } = await db.from("locations").select("id", { count: "exact", head: true }).eq("business_id", ctx.business.id).is("archived_at", null).not("postcode", "is", null);
+    if (!count) return { error: await tx("listingNeedsPostcode") };
+  }
   const { error } = await db.from("marketplace_profiles").upsert({ business_id: ctx.business.id, listed: v.listed, accepting_requests: v.acceptingRequests, headline: v.headline, about: v.about, suburb: v.suburb, mascot: v.mascot, updated_at: new Date().toISOString() });
   if (error) {
     logger.warn({ businessId: ctx.business.id, code: error.code }, "listing save failed");

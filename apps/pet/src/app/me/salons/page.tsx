@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { MapPin } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { EmptyState } from "@lyra/ui";
 import { Mascot } from "@/components/mascots/Mascot";
@@ -10,17 +10,19 @@ import { formatAud } from "@/features/services/pricing";
 import { getSessionUser } from "@lyra/platform/auth/session";
 import { GuestFavourite } from "@/components/guest/GuestSalonActions";
 
-export const metadata: Metadata = { title: "Salons" };
+import { titled } from "@/i18n/metadata";
+
+export const generateMetadata = titled("salons");
 const TINTS = ["bg-primary-tint", "bg-mint-tint", "bg-coral-tint", "bg-sky-tint", "bg-butter-tint"];
 
 /** Grooming salons listed on Lyra Pet; favourites first. Guests see the same list (ADR 0014). */
 export default async function Salons() {
   const guest = !(await getSessionUser());
-  const [all, favourites] = await Promise.all([listings(), guest ? new Set<string>() : myFavourites()]);
+  const [all, favourites, t] = await Promise.all([listings(), guest ? new Set<string>() : myFavourites(), getTranslations("salons")]);
   const sorted = [...all].sort((a, b) => Number(favourites.has(b.slug)) - Number(favourites.has(a.slug)));
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Grooming salons" description="Salons that take requests through Lyra Pet. Prices are estimates; the salon confirms." />
+      <PageHeader title={t("title")} description={t("description")} />
       {sorted.length ? (
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {sorted.map((s, i) => (
@@ -41,8 +43,8 @@ export default async function Salons() {
                       <MapPin className="size-4" aria-hidden /> {s.suburb}
                     </span>
                   ) : null}
-                  <span>{s.services} services{s.fromCents !== null ? ` · from ${formatAud(s.fromCents)}` : ""}</span>
-                  {!s.accepting || !s.services ? <span className="text-muted">Not taking requests right now</span> : null}
+                  <span>{t("services", { count: s.services })}{s.fromCents !== null ? ` · ${t("from", { price: formatAud(s.fromCents) })}` : ""}</span>
+                  {!s.accepting || !s.services ? <span className="text-muted">{t("notTaking")}</span> : null}
                 </p>
                 <Mascot name={s.mascot} pose="peek" mood="happy" className="absolute -right-3 -bottom-4 w-20 opacity-90" />
               </article>
@@ -50,7 +52,7 @@ export default async function Salons() {
           ))}
         </ul>
       ) : (
-        <EmptyState art={<Mascot name="luna" mood="curious" className="w-28" />} title="No salons listed yet" description="Salons appear here once they switch on their Lyra Pet listing. If your groomer uses Lyra Pet, ask them for their booking link." />
+        <EmptyState art={<Mascot name="luna" mood="curious" className="w-28" />} title={t("emptyTitle")} description={t("emptyBody")} />
       )}
     </div>
   );

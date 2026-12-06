@@ -1,11 +1,12 @@
 "use client";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useFormatter, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Button, cn, FormField, Input, Select, Textarea } from "@lyra/ui";
 import { submitRequestAction } from "@/features/portal/actions";
 import type { Listing, OwnerPet } from "@/features/portal/queries";
-import { PART_LABEL, PARTS } from "@/features/portal/schemas";
+import { PARTS } from "@/features/portal/schemas";
 import { addDays, fromLocal, isoWeekday, localToday, minutesToHhmm } from "@/features/scheduling/time";
 import { formatAud } from "@/features/services/pricing";
 
@@ -15,9 +16,13 @@ import { formatAud } from "@/features/services/pricing";
  * estimate for the pet's size; the salon confirms the real time.
  */
 type Window = { date: string; part: (typeof PARTS)[number] };
-const STEPS = ["Services", "When", "Notes", "Review"] as const;
+const STEPS = ["services", "when", "notes", "review"] as const;
 
 export function BookingWizard({ pet, listing, payOnline }: { pet: OwnerPet; listing: Listing; payOnline: boolean }) {
+  const t = useTranslations("book");
+  const portal = useTranslations("portal");
+  const salonsT = useTranslations("salons");
+  const format = useFormatter();
   const router = useRouter();
   const tz = listing.timezone;
   const today = localToday(tz);
@@ -44,13 +49,15 @@ export function BookingWizard({ pet, listing, payOnline }: { pet: OwnerPet; list
     for (let m = (oh ?? 0) * 60 + (om ?? 0); m + Math.max(minutes, 30) <= (ch ?? 0) * 60 + (cm ?? 0); m += 30) out.push(minutesToHhmm(m));
     return out;
   });
-  const whenText = mode === "specific" ? (time ? `${new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`))} at ${time}` : "") : windows.map((w) => `${new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${w.date}T00:00:00Z`))} (${PART_LABEL[w.part].toLowerCase()})`).join(", ");
+  const day = (iso: string, style: "long" | "short") => format.dateTime(new Date(`${iso}T00:00:00Z`), { weekday: style, day: "numeric", month: style, timeZone: "UTC" });
+  const whenText = mode === "specific" ? (time ? t("specificWhen", { date: day(date, "long"), time }) : "") : portal("when.flexible", { days: format.list(windows.map((w) => portal("when.dayPart", { day: day(w.date, "short"), part: portal(`part.${w.part}`) }))) });
+  const priced = (cents: number, isFrom: boolean) => (isFrom ? salonsT("from", { price: formatAud(cents) }) : formatAud(cents));
 
   function next() {
     setError(null);
-    if (step === 0 && !serviceIds.length) return setError("Choose at least one service.");
-    if (step === 1 && mode === "specific" && !time) return setError("Choose a time, or switch to flexible days.");
-    if (step === 1 && mode === "flexible" && !windows.length) return setError("Add at least one day.");
+    if (step === 0 && !serviceIds.length) return setError(t("errors.service"));
+    if (step === 1 && mode === "specific" && !time) return setError(t("errors.time"));
+    if (step === 1 && mode === "flexible" && !windows.length) return setError(t("errors.day"));
     setStep(step + 1);
   }
   function submit() {
@@ -67,25 +74,25 @@ export function BookingWizard({ pet, listing, payOnline }: { pet: OwnerPet; list
 
   return (
     <div className="flex flex-col gap-5">
-      <ol className="flex flex-wrap gap-2" aria-label="Steps">
+      <ol className="flex flex-wrap gap-2" aria-label={t("steps")}>
         {STEPS.map((s, i) => (
           <li key={s} aria-current={i === step ? "step" : undefined} className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold", i < step ? "bg-mint-tint text-success" : i === step ? "bg-primary text-white" : "bg-surface-2 text-muted")}>
-            {i < step ? <Check className="size-4" aria-hidden /> : <span aria-hidden>{i + 3}</span>} {s}
+            {i < step ? <Check className="size-4" aria-hidden /> : <span aria-hidden>{i + 3}</span>} {t(`step.${s}`)}
           </li>
         ))}
       </ol>
 
       {step === 0 ? (
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 font-display text-xl font-semibold text-ink">What would {pet.name} like?</legend>
+          <legend className="mb-2 font-display text-xl font-semibold text-ink">{t("whatWouldLike", { pet: pet.name })}</legend>
           {listing.services.map((s) => (
             <label key={s.id} className="lift flex cursor-pointer items-center gap-3 rounded-[var(--radius-card)] border-2 border-border bg-surface p-4 has-[:checked]:border-primary has-[:checked]:bg-primary-tint has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/40">
               <input type="checkbox" className="size-5 accent-[var(--primary)]" checked={serviceIds.includes(s.id)} onChange={(e) => setServiceIds(e.target.checked ? [...serviceIds, s.id] : serviceIds.filter((x) => x !== s.id))} />
               <span className="min-w-0 flex-1">
                 <span className="block font-bold text-ink">{s.name}</span>
-                <span className="block text-sm text-muted">{[s.description, `${s.minutes} min`].filter(Boolean).join(" · ")}</span>
+                <span className="block text-sm text-muted">{[s.description, salonsT("minutes", { count: s.minutes })].filter(Boolean).join(" · ")}</span>
               </span>
-              <span className="shrink-0 font-display text-lg font-bold text-ink tabular">{s.priceFrom ? "from " : ""}{formatAud(price(s))}</span>
+              <span className="shrink-0 font-display text-lg font-bold text-ink tabular">{priced(price(s), s.priceFrom)}</span>
             </label>
           ))}
         </fieldset>
@@ -93,26 +100,26 @@ export function BookingWizard({ pet, listing, payOnline }: { pet: OwnerPet; list
 
       {step === 1 ? (
         <div className="flex flex-col gap-4">
-          <h2 className="font-display text-xl font-semibold text-ink">When suits you?</h2>
-          <div role="radiogroup" aria-label="Timing" className="grid grid-cols-2 gap-2 sm:max-w-md">
+          <h2 className="font-display text-xl font-semibold text-ink">{t("whenSuits")}</h2>
+          <div role="radiogroup" aria-label={t("timing")} className="grid grid-cols-2 gap-2 sm:max-w-md">
             {(["specific", "flexible"] as const).map((m) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => setMode(m)} className={cn("min-h-11 rounded-full border-2 px-4 text-sm font-bold", mode === m ? "border-primary bg-primary-tint text-ink" : "border-border bg-surface text-muted")}>
-                {m === "specific" ? "A particular time" : "I'm flexible"}
+                {m === "specific" ? t("specific") : t("flexible")}
               </button>
             ))}
           </div>
           {mode === "specific" ? (
             <div className="grid gap-4 sm:max-w-md sm:grid-cols-2">
-              <FormField id="w-date" label="Date">
+              <FormField id="w-date" label={t("date")}>
                 {(p) => <Input {...p} type="date" min={today} max={addDays(today, 90)} value={date} onChange={(e) => { setDate(e.target.value); setTime(""); }} />}
               </FormField>
-              <FormField id="w-time" label="Time" hint={times.length ? `The salon's hours that day` : "The salon is closed that day"}>
+              <FormField id="w-time" label={t("time")} hint={times.length ? t("salonHours") : t("salonClosed")}>
                 {(p) => (
                   <Select {...p} value={time} onChange={(e) => setTime(e.target.value)} disabled={!times.length}>
-                    <option value="">Choose…</option>
-                    {times.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
+                    <option value="">{t("choose")}</option>
+                    {times.map((slot) => (
+                      <option key={slot} value={slot}>
+                        {slot}
                       </option>
                     ))}
                   </Select>
@@ -123,15 +130,15 @@ export function BookingWizard({ pet, listing, payOnline }: { pet: OwnerPet; list
             <div className="flex flex-col gap-3">
               {windows.map((w, i) => (
                 <div key={i} className="flex flex-wrap items-end gap-3">
-                  <FormField id={`w-${i}-date`} label={`Day ${i + 1}`}>
+                  <FormField id={`w-${i}-date`} label={t("day", { n: i + 1 })}>
                     {(p) => <Input {...p} type="date" min={today} max={addDays(today, 90)} value={w.date} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, date: e.target.value } : x)))} />}
                   </FormField>
-                  <FormField id={`w-${i}-part`} label="Time of day">
+                  <FormField id={`w-${i}-part`} label={t("timeOfDay")}>
                     {(p) => (
                       <Select {...p} value={w.part} onChange={(e) => setWindows(windows.map((x, j) => (j === i ? { ...x, part: e.target.value as Window["part"] } : x)))}>
                         {PARTS.map((part) => (
                           <option key={part} value={part}>
-                            {PART_LABEL[part]}
+                            {portal(`partTitle.${part}`)}
                           </option>
                         ))}
                       </Select>
@@ -139,14 +146,14 @@ export function BookingWizard({ pet, listing, payOnline }: { pet: OwnerPet; list
                   </FormField>
                   {windows.length > 1 ? (
                     <Button type="button" variant="ghost" size="sm" onClick={() => setWindows(windows.filter((_, j) => j !== i))}>
-                      Remove
+                      {t("remove")}
                     </Button>
                   ) : null}
                 </div>
               ))}
               {windows.length < 3 ? (
                 <Button type="button" variant="secondary" size="sm" className="self-start" onClick={() => setWindows([...windows, { date: addDays(windows.at(-1)?.date ?? today, 1), part: "any" }])}>
-                  Add another day
+                  {t("addDay")}
                 </Button>
               ) : null}
             </div>
@@ -155,38 +162,38 @@ export function BookingWizard({ pet, listing, payOnline }: { pet: OwnerPet; list
       ) : null}
 
       {step === 2 ? (
-        <FormField id="w-notes" label={`Anything the groomer should know about ${pet.name}?`} hint="Optional. Your pet's saved care notes are shared automatically.">
+        <FormField id="w-notes" label={t("notesLabel", { pet: pet.name })} hint={t("notesHint")}>
           {(p) => <Textarea {...p} value={notes} maxLength={1000} onChange={(e) => setNotes(e.target.value)} rows={4} />}
         </FormField>
       ) : null}
 
       {step === 3 ? (
         <section aria-labelledby="review" className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-5 shadow-[var(--shadow-card)]">
-          <h2 id="review" className="font-display text-xl font-semibold text-ink">Check your request</h2>
+          <h2 id="review" className="font-display text-xl font-semibold text-ink">{t("checkTitle")}</h2>
           <dl className="grid gap-2 text-sm sm:grid-cols-[10rem_1fr]">
-            <dt className="text-muted">Pet</dt>
+            <dt className="text-muted">{t("pet")}</dt>
             <dd className="font-semibold text-ink">{pet.name}</dd>
-            <dt className="text-muted">Salon</dt>
+            <dt className="text-muted">{t("salon")}</dt>
             <dd className="font-semibold text-ink">{listing.name}</dd>
-            <dt className="text-muted">Services</dt>
+            <dt className="text-muted">{t("services")}</dt>
             <dd className="font-semibold text-ink">{chosen.map((s) => s.name).join(", ")}</dd>
-            <dt className="text-muted">When</dt>
-            <dd className="font-semibold text-ink">{mode === "specific" ? whenText : `Flexible: ${whenText}`}</dd>
-            <dt className="text-muted">About</dt>
-            <dd className="font-semibold text-ink">{minutes} minutes</dd>
-            <dt className="text-muted">Estimate</dt>
-            <dd className="font-display text-2xl font-bold text-ink tabular">{from ? "from " : ""}{formatAud(total)}</dd>
+            <dt className="text-muted">{t("when")}</dt>
+            <dd className="font-semibold text-ink">{whenText}</dd>
+            <dt className="text-muted">{t("about")}</dt>
+            <dd className="font-semibold text-ink">{t("minutesLong", { count: minutes })}</dd>
+            <dt className="text-muted">{t("estimate")}</dt>
+            <dd className="font-display text-2xl font-bold text-ink tabular">{priced(total, from)}</dd>
             {notes ? (
               <>
-                <dt className="text-muted">Notes</dt>
+                <dt className="text-muted">{t("notes")}</dt>
                 <dd className="text-ink">{notes}</dd>
               </>
             ) : null}
           </dl>
           <p className="text-sm text-muted">
             {payOnline
-              ? `You'll pay ${formatAud(total)} securely with Stripe now. ${listing.name} then confirms a time; if they can't, you're refunded in full.`
-              : `This is a request: ${listing.name} checks their groomers and confirms a time before anything is booked. You pay at the salon.`}
+              ? t("payNote", { amount: formatAud(total), salon: listing.name })
+              : t("requestNote", { salon: listing.name })}
           </p>
         </section>
       ) : null}
@@ -199,19 +206,19 @@ export function BookingWizard({ pet, listing, payOnline }: { pet: OwnerPet; list
       <div className="flex flex-wrap items-center gap-3">
         {step > 0 ? (
           <Button type="button" variant="secondary" onClick={() => setStep(step - 1)} disabled={pending}>
-            <ChevronLeft aria-hidden /> Back
+            <ChevronLeft aria-hidden /> {t("back")}
           </Button>
         ) : null}
         {step < 3 ? (
           <Button type="button" onClick={next}>
-            Next <ChevronRight aria-hidden />
+            {t("next")} <ChevronRight aria-hidden />
           </Button>
         ) : (
           <Button type="button" size="lg" onClick={submit} disabled={pending}>
-            {pending ? "Sending…" : payOnline ? `Pay ${formatAud(total)} and send` : "Send request"}
+            {pending ? t("sending") : payOnline ? t("payAndSend", { amount: formatAud(total) }) : t("send")}
           </Button>
         )}
-        {chosen.length ? <span className="text-sm font-semibold text-ink tabular">{from ? "from " : ""}{formatAud(total)} · {minutes} min</span> : null}
+        {chosen.length ? <span className="text-sm font-semibold text-ink tabular">{t("summary", { price: priced(total, from), minutes })}</span> : null}
       </div>
     </div>
   );

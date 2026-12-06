@@ -1,55 +1,33 @@
-import { CalendarHeart, Gift, MessageCircle, PawPrint } from "lucide-react";
+import { CalendarHeart, Gift, MessageCircle, PawPrint, type LucideIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
+import type { MascotName } from "../mascots/Mascot";
 import { GuestPreview } from "./GuestPreview";
 
+type Page = "book" | "bookings" | "messages" | "rewards";
+const PAGES: Record<Page, { next: string; mascot: MascotName; icon: LucideIcon; tint: string }> = {
+  book: { next: "/me/book", mascot: "coco", icon: PawPrint, tint: "bg-primary-tint" },
+  bookings: { next: "/me/bookings", mascot: "biscuit", icon: CalendarHeart, tint: "bg-coral-tint" },
+  messages: { next: "/me/messages", mascot: "mochi", icon: MessageCircle, tint: "bg-sky-tint" },
+  rewards: { next: "/me/rewards", mascot: "luna", icon: Gift, tint: "bg-butter-tint" },
+};
+
 /** Guest versions of the pet owner pages that hold personal data (ADR 0014). The examples are labelled and made up. */
-export function GuestBook() {
+function Guest({ page }: { page: Page }) {
+  const t = useTranslations(`guest.preview.${page}`);
+  const p = PAGES[page];
   return (
     <GuestPreview
-      title="Book a groom"
-      description="Send a request; the salon confirms a time with one of their groomers."
-      next="/me/book"
-      mascot="coco"
-      example={{ icon: PawPrint, title: "Full groom for Mochi", body: "Saturday morning · sent to the salon to confirm", tint: "bg-primary-tint" }}
-      points={["Choose your pet, a salon and the services you'd like", "Pick a time that suits you, and the salon confirms it", "Pay online when booking, if the salon takes payments"]}
+      title={t("title")}
+      description={t("description")}
+      next={p.next}
+      mascot={p.mascot}
+      example={{ icon: p.icon, title: t("exampleTitle"), body: t("exampleBody"), tint: p.tint }}
+      points={[t("p1"), t("p2"), t("p3")]}
     />
   );
 }
 
-export function GuestBookings() {
-  return (
-    <GuestPreview
-      title="Bookings"
-      description="Your grooming requests and appointments, all in one place."
-      next="/me/bookings"
-      mascot="biscuit"
-      example={{ icon: CalendarHeart, title: "Bath and tidy for Coco", body: "Confirmed · Thursday 10:00", tint: "bg-coral-tint" }}
-      points={["See each request the moment a salon accepts it", "Keep every past groom as your pet's grooming history", "Change or cancel an appointment if your plans change"]}
-    />
-  );
-}
-
-export function GuestMessages() {
-  return (
-    <GuestPreview
-      title="Messages"
-      description="Chat with salons about your pets, before or after you book."
-      next="/me/messages"
-      mascot="mochi"
-      example={{ icon: MessageCircle, title: "A grooming salon", body: "“See you Saturday! We'll text when Mochi is ready.”", tint: "bg-sky-tint" }}
-      points={["Ask a salon a question before you book", "Get updates about your pet's appointment", "Keep every conversation private between you and the salon"]}
-    />
-  );
-}
-
-export function GuestRewards() {
-  return (
-    <GuestPreview
-      title="Rewards"
-      description="Earn points each time a groom is completed, plus a treat on your pet's birthday."
-      next="/me/rewards"
-      mascot="luna"
-      example={{ icon: Gift, title: "120 points", body: "Enough for a free nail trim at your salon", tint: "bg-butter-tint" }}
-      points={["Collect points at salons that run a loyalty program", "Unlock levels and milestone badges for your pets", "Swap points for rewards the salon offers"]}
-    />
-  );
-}
+export const GuestBook = () => <Guest page="book" />;
+export const GuestBookings = () => <Guest page="bookings" />;
+export const GuestMessages = () => <Guest page="messages" />;
+export const GuestRewards = () => <Guest page="rewards" />;

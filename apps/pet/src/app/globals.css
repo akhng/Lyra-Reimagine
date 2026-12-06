@@ -96,13 +96,17 @@
   --color-warning-tint: var(--warning-tint);
   --color-danger: var(--danger);
   --color-danger-tint: var(--danger-tint);
-  --font-sans: var(--font-nunito), system-ui, sans-serif;
-  --font-display: var(--font-baloo), var(--font-nunito), system-ui, sans-serif;
+  --font-sans: var(--font-nunito), var(--font-cjk, system-ui), system-ui, sans-serif;
+  --font-display: var(--font-baloo), var(--font-nunito), var(--font-cjk, system-ui), system-ui, sans-serif;
   --radius-card: 24px;
   --radius-control: 14px;
 }
 
 @layer base {
+  /* Chinese, Japanese and Korean text uses each device's own fonts, in the right regional style (ADR 0015). */
+  html:lang(zh) { --font-cjk: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei"; }
+  html:lang(ja) { --font-cjk: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", Meiryo; }
+  html:lang(ko) { --font-cjk: "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic"; }
   body {
     background: var(--bg);
     color: var(--text);

@@ -2,14 +2,26 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { requireUser } from "@lyra/platform/auth/session";
 import { logger } from "@lyra/platform/logger";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
-import { fieldErrors, text, type FormState } from "@/lib/form";
-import { ownerPetSchema, REQUEST_ERRORS, requestSchema } from "./schemas";
+import { text, type FormState } from "@/lib/form";
+import { isRequestError, ownerPetSchema, requestSchema } from "./schemas";
 import { processRefunds, startCheckout } from "@/features/payments/service";
 import { processEmailOutbox } from "@/features/email/service";
+
+type PortalError = Parameters<Awaited<ReturnType<typeof getTranslations<"portal.errors">>>>[0];
+
+/** A message in the pet owner's language: schema messages and database codes are keys into `portal.errors` (ADR 0015). */
+async function portalError(key: string, fallback: PortalError): Promise<string> {
+  const t = await getTranslations("portal.errors");
+  return t.has(key as PortalError) ? t(key as PortalError) : t(fallback);
+}
+async function portalFieldErrors(issues: Array<{ path: PropertyKey[]; message: string }>) {
+  return Object.fromEntries(await Promise.all(issues.map(async (i) => [String(i.path[0]), await portalError(i.message, "checkRequest")] as const)));
+}
 
 /** Customer portal writes. The person comes from the session; RLS and definer functions check ownership. */
 function petFromForm(form: FormData) {
@@ -22,14 +34,14 @@ function petFromForm(form: FormData) {
 export async function saveOwnerPetAction(petId: string | null, _prev: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
   const parsed = petFromForm(form);
-  if (!parsed.success) return { fields: fieldErrors(parsed.error.issues) };
+  if (!parsed.success) return { fields: await portalFieldErrors(parsed.error.issues) };
   const v = parsed.data;
   const row = { name: v.name, species: v.species, breed: v.breed, size: v.size, date_of_birth: v.dateOfBirth, estimated_age_years: v.estimatedAge, weight_kg: v.weightKg, coat_type: v.coatType, grooming_preferences: v.groomingPreferences, care_notes: v.careNotes };
   const db = await createSupabaseServerClient();
   const { data, error } = petId ? await db.from("owner_pets").update(row).eq("id", petId).select("id").single() : await db.from("owner_pets").insert({ ...row, user_id: user.id }).select("id").single();
   if (error || !data) {
     logger.warn({ code: error?.code }, "owner pet save failed");
-    return { error: "We couldn't save that. Please try again." };
+    return { error: await portalError("saveFailed", "saveFailed") };
   }
   revalidatePath("/me");
   redirect(`/me/pets/${data.id}?saved=1`);
@@ -49,15 +61,15 @@ export type RequestResult = { ok: true; id: string; payUrl?: string } | { ok: fa
 export async function submitRequestAction(input: unknown): Promise<RequestResult> {
   await requireUser();
   const parsed = requestSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Please check your request." };
+  if (!parsed.success) return { ok: false, error: await portalError(parsed.error.issues[0]?.message ?? "", "checkRequest") };
   const v = parsed.data;
   const db = await createSupabaseServerClient();
   // Send every argument, null when empty: PostgREST finds the function by the argument names present.
   const { data, error } = await db.rpc("submit_booking_request", { p_slug: v.slug, p_owner_pet: v.ownerPetId, p_service_ids: v.serviceIds, p_preferred_start: v.preferredStart ?? null, p_windows: v.windows, p_notes: v.notes || null } as never);
   if (error || !data) {
     const msg = error?.message ?? "";
-    if (!REQUEST_ERRORS[msg]) logger.warn({ code: error?.code }, "booking request failed");
-    return { ok: false, error: REQUEST_ERRORS[msg] ?? "We couldn't send your request. Please try again." };
+    if (!isRequestError(msg)) logger.warn({ code: error?.code }, "booking request failed");
+    return { ok: false, error: await portalError(isRequestError(msg) ? msg : "", "sendFailed") };
   }
   const id = data as unknown as string;
   // Salons that take online payments are paid in full at booking: send the customer to Stripe Checkout.
@@ -78,7 +90,7 @@ export async function cancelRequestAction(id: string, reason: string): Promise<{
   if (!z.uuid().safeParse(id).success) return { ok: false };
   const db = await createSupabaseServerClient();
   const { error } = await db.rpc("cancel_booking_request", { p_id: id, p_reason: reason.slice(0, 500) });
-  if (error) return { ok: false, error: REQUEST_ERRORS[error.message] ?? "We couldn't cancel that. Please try again." };
+  if (error) return { ok: false, error: await portalError(isRequestError(error.message) ? error.message : "", "cancelFailed") };
   await processRefunds().catch(() => 0);
   revalidatePath("/me");
   return { ok: true };

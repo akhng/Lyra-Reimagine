@@ -38,8 +38,8 @@ test("a pet owner deletes their account", async ({ page }, info) => {
     expect((await db.auth.admin.getUserById(userId)).data.user).toBeNull();
     expect((await db.from("owner_pets").select("id").eq("user_id", userId)).data).toEqual([]);
     expect((await db.storage.from("owner-media").list(`${userId}/pets/${pet}`)).data).toEqual([]);
-    // Signed out: the portal sends them to sign in, and the old password no longer works.
-    await page.goto("/me");
+    // Signed out: their account page sends them to sign in, and the old password no longer works.
+    await page.goto("/me/account");
     await expect(page).toHaveURL(/\/login/);
     await page.getByLabel("Email").fill(email);
     await page.getByLabel("Password").fill(PASSWORD);

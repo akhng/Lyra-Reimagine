@@ -48,7 +48,10 @@ export async function proxy(request: NextRequest) {
 
   const { pathname, search } = request.nextUrl;
   let redirectTo: URL | null = null;
-  if (!user && isProtectedRoute(pathname)) {
+  if (!user && pathname === "/home") {
+    // The installed app opens /home; a guest looks around the pet owner pages instead of hitting a login wall (ADR 0014).
+    redirectTo = new URL("/me", request.url);
+  } else if (!user && isProtectedRoute(pathname)) {
     redirectTo = new URL("/login", request.url);
     redirectTo.searchParams.set("next", safeNextPath(pathname + search));
   } else if (user && isAuthRoute(pathname)) {

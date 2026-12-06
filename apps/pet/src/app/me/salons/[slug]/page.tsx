@@ -10,17 +10,39 @@ import { MessageSalonButton } from "@/components/messages/MessageSalonButton";
 import { listing, myFavourites } from "@/features/portal/queries";
 import { WEEKDAY_LABEL } from "@/features/scheduling/schemas";
 import { formatAud } from "@/features/services/pricing";
+import { getSessionUser } from "@lyra/platform/auth/session";
+import { GuestFavourite, GuestMessage, GuestRequest } from "@/components/guest/GuestSalonActions";
 
 export const metadata: Metadata = { title: "Salon" };
 
 export default async function Salon({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [s, favourites] = await Promise.all([listing(slug), myFavourites()]);
+  const guest = !(await getSessionUser());
+  const [s, favourites] = await Promise.all([listing(slug), guest ? new Set<string>() : myFavourites()]);
   if (!s) notFound();
+  const bookable = s.accepting && s.services.length > 0;
+  // Guests see the same page; its actions ask them to sign up first (ADR 0014).
+  const actions = guest ? (
+    <div className="flex items-center gap-2">
+      <GuestFavourite slug={s.slug} name={s.name} />
+      <GuestMessage slug={s.slug} name={s.name} />
+      {bookable ? <GuestRequest slug={s.slug} name={s.name} /> : null}
+    </div>
+  ) : (
+    <div className="flex items-center gap-2">
+      <FavouriteButton slug={s.slug} name={s.name} initial={favourites.has(s.slug)} />
+      <MessageSalonButton slug={s.slug} name={s.name} />
+      {bookable ? (
+        <Link href={`/me/book?salon=${s.slug}`} className={buttonVariants()}>
+          Request a groom
+        </Link>
+      ) : null}
+    </div>
+  );
   const days = [1, 2, 3, 4, 5, 6, 7].map((d) => ({ d, spans: s.hours.filter((h) => h.weekday === d) }));
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={s.name} description={s.headline ?? undefined} back={{ href: "/me/salons", label: "Salons" }} actions={<div className="flex items-center gap-2"><FavouriteButton slug={s.slug} name={s.name} initial={favourites.has(s.slug)} /><MessageSalonButton slug={s.slug} name={s.name} />{s.accepting && s.services.length ? <Link href={`/me/book?salon=${s.slug}`} className={buttonVariants()}>Request a groom</Link> : null}</div>} />
+      <PageHeader title={s.name} description={s.headline ?? undefined} back={{ href: "/me/salons", label: "Salons" }} actions={actions} />
       <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
         <Card>
           <h2 className="font-display text-xl font-semibold text-ink">Services and prices</h2>

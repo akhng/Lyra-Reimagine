@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageLabel, ownerPetSchema, requestSchema } from "./schemas";
+import { ageLabel, ownerPetSchema, petAge, requestSchema } from "./schemas";
 
 const pet = { name: "Mochi", species: "cat", breed: "", size: "", dateOfBirth: "", estimatedAge: "", weightKg: "", coatType: "", groomingPreferences: "", careNotes: "" };
 
@@ -31,5 +31,7 @@ describe("pet age", () => {
     expect(ageLabel("2025-12-20", null, today)).toBe("10 months");
     expect(ageLabel(null, 3, today)).toBe("About 3 years");
     expect(ageLabel(null, null, today)).toBeNull();
+    expect(petAge("2025-12-20", null, today)).toEqual({ kind: "months", count: 10 });
+    expect(petAge(null, 2.5, today)).toEqual({ kind: "about", count: 2.5 });
   });
 });

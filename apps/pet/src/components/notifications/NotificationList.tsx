@@ -1,23 +1,27 @@
 import Link from "next/link";
+import { useFormatter, useTranslations } from "next-intl";
 import { cn, EmptyState } from "@lyra/ui";
 import { Mascot } from "@/components/mascots/Mascot";
 import type { AppNotification } from "@/features/notifications/queries";
 import { notificationHref, renderNotification } from "@/features/notifications/templates";
 import { MarkAllRead } from "./MarkAllRead";
 
-const ago = (iso: string, now: number) => {
-  const m = Math.round((now - Date.parse(iso)) / 60_000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m} min ago`;
-  const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
-  return new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short" }).format(new Date(iso));
-};
+import { DAY_MONTH } from "@/i18n/dates";
 
 /** In-app notifications as friendly cards with a mascot; unread ones stand out. */
 export function NotificationList({ items, audience, slug, path, now }: { items: AppNotification[]; audience: "customer" | "staff"; slug?: string; path: string; now: number }) {
+  const t = useTranslations("notifications");
+  const format = useFormatter();
+  const ago = (iso: string) => {
+    const m = Math.round((now - Date.parse(iso)) / 60_000);
+    if (m < 1) return t("justNow");
+    if (m < 60) return t("minutesAgo", { count: m });
+    const h = Math.round(m / 60);
+    if (h < 24) return t("hoursAgo", { count: h });
+    return format.dateTime(new Date(iso), DAY_MONTH);
+  };
   const unread = items.filter((n) => !n.readAt).length;
-  if (!items.length) return <EmptyState art={<Mascot name="mochi" mood="sleepy" className="w-28" />} title="No notifications yet" description={audience === "customer" ? "Updates about your requests and appointments appear here." : "New requests, accepted shifts and cancellations appear here."} />;
+  if (!items.length) return <EmptyState art={<Mascot name="mochi" mood="sleepy" className="w-28" />} title={t("emptyTitle")} description={audience === "customer" ? t("emptyCustomer") : t("emptyStaff")} />;
   return (
     <div className="flex flex-col gap-3">
       {unread ? <MarkAllRead audience={audience} path={path} count={unread} /> : null}
@@ -30,12 +34,12 @@ export function NotificationList({ items, audience, slug, path, now }: { items: 
                 <Mascot name={r.mascot} mood={r.mood} pose="peek" className="w-12 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold text-ink">
-                    {!n.readAt ? <span className="sr-only">Unread: </span> : null}
+                    {!n.readAt ? <span className="sr-only">{t("unread")}</span> : null}
                     {r.title}
                   </span>
                   <span className="block text-sm text-ink/80">{r.body}</span>
                 </span>
-                <span className="shrink-0 text-xs text-muted">{ago(n.createdAt, now)}</span>
+                <span className="shrink-0 text-xs text-muted">{ago(n.createdAt)}</span>
               </Link>
             </li>
           );

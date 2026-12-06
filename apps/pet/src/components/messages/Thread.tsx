@@ -1,11 +1,13 @@
 "use client";
 import { Send } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useFormatter, useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button, cn } from "@lyra/ui";
 import { createSupabaseBrowserClient } from "@lyra/platform/supabase/browser";
 import { sendMessageAction } from "@/features/messages/actions";
 import { MESSAGE_MAX, type ChatMessage } from "@/features/messages/schemas";
+import { DATE_TIME } from "@/i18n/dates";
 
 /**
  * A conversation (ADR 0005): messages oldest first, the viewer's own on the
@@ -27,6 +29,8 @@ export function Thread({
   canSend: boolean;
   disabledReason?: string;
 }) {
+  const t = useTranslations("messages");
+  const format = useFormatter();
   const router = useRouter();
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -70,27 +74,19 @@ export function Thread({
       router.refresh();
     });
   };
-  const fmt = (iso: string) =>
-    new Intl.DateTimeFormat("en-AU", {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      hour: "numeric",
-      minute: "2-digit",
-      timeZone: timezone,
-    }).format(new Date(iso));
+  const fmt = (iso: string) => format.dateTime(new Date(iso), { ...DATE_TIME, timeZone: timezone });
 
   return (
     <div className="flex flex-col gap-4">
       {/* Focusable so keyboard users can scroll the history. */}
       <div
         role="region"
-        aria-label="Conversation"
+        aria-label={t("conversation")}
         tabIndex={0}
         className="max-h-[60dvh] min-h-48 overflow-y-auto rounded-[var(--radius-card)] bg-surface-2 p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <ol
-          aria-label="Messages"
+          aria-label={t("list")}
           aria-live="polite"
           className="flex min-h-40 flex-col gap-3"
         >
@@ -106,7 +102,7 @@ export function Thread({
                   )}
                 >
                   <span className="text-xs text-muted">
-                    {mine ? "You" : m.senderName} ·{" "}
+                    {mine ? t("you") : m.senderName} ·{" "}
                     <time dateTime={m.createdAt}>{fmt(m.createdAt)}</time>
                   </span>
                   <p
@@ -121,8 +117,7 @@ export function Thread({
                   </p>
                   {m.masked ? (
                     <span className="text-xs text-muted">
-                      Contact details hidden until a booking is paid through
-                      Lyra Pet.
+                      {t("masked")}
                     </span>
                   ) : null}
                 </li>
@@ -130,7 +125,7 @@ export function Thread({
             })
           ) : (
             <li className="m-auto text-center text-sm text-muted">
-              No messages yet. Say hello!
+              {t("sayHello")}
             </li>
           )}
         </ol>
@@ -145,7 +140,7 @@ export function Thread({
           }}
         >
           <label htmlFor={`msg-${conversationId}`} className="sr-only">
-            Message
+            {t("message")}
           </label>
           <textarea
             id={`msg-${conversationId}`}
@@ -159,17 +154,17 @@ export function Thread({
             }}
             rows={2}
             maxLength={MESSAGE_MAX}
-            placeholder="Write a message…"
+            placeholder={t("placeholder")}
             className="min-h-12 flex-1 resize-y rounded-3xl border border-border bg-surface px-4 py-3 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           />
           <Button
             type="submit"
             disabled={pending || !body.trim()}
-            aria-label="Send message"
+            aria-label={t("sendLabel")}
           >
             <Send className="size-4" aria-hidden />{" "}
             <span className="hidden sm:inline">
-              {pending ? "Sending…" : "Send"}
+              {pending ? t("sending") : t("send")}
             </span>
           </Button>
         </form>

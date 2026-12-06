@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Button, Select } from "@lyra/ui";
 import { cancelByTokenAction, rescheduleByTokenAction } from "@/features/booking/actions";
@@ -9,6 +10,7 @@ import { SlotPicker } from "./SlotPicker";
 
 /** Cancel or move a booking from its private link (within the salon's cancellation window). */
 export function ManageBooking({ token, ctx, booking, nowMs }: { token: string; ctx: OnlineContext | null; booking: { locationId: string; groomerId: string; blockMinutes: number; groomer: string }; nowMs: number }) {
+  const t = useTranslations("publicBook");
   const [mode, setMode] = useState<"idle" | "move" | "cancel">("idle");
   const [groomer, setGroomer] = useState(booking.groomerId);
   const [date, setDate] = useState<string | null>(null);
@@ -25,32 +27,32 @@ export function ManageBooking({ token, ctx, booking, nowMs }: { token: string; c
     <div className="flex flex-col gap-4">
       {mode === "idle" ? (
         <div className="flex flex-wrap gap-2">
-          {ctx ? <Button type="button" onClick={() => setMode("move")}>Change time</Button> : null}
-          <Button type="button" variant="secondary" onClick={() => setMode("cancel")}>Cancel booking</Button>
+          {ctx ? <Button type="button" onClick={() => setMode("move")}>{t("changeTime")}</Button> : null}
+          <Button type="button" variant="secondary" onClick={() => setMode("cancel")}>{t("cancelBooking")}</Button>
         </div>
       ) : null}
       {mode === "cancel" ? (
         <div className="flex flex-col gap-3 rounded-[var(--radius-control)] border border-border p-4">
-          <p className="text-sm">Cancel this appointment? The salon will see the cancellation straight away.</p>
+          <p className="text-sm">{t("cancelConfirm")}</p>
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="danger" disabled={pending} onClick={() => start(async () => { const r = await cancelByTokenAction(token); if (r?.error) setError(r.error); })}>Yes, cancel it</Button>
-            <Button type="button" variant="ghost" onClick={() => setMode("idle")}>Keep it</Button>
+            <Button type="button" variant="danger" disabled={pending} onClick={() => start(async () => { const r = await cancelByTokenAction(token); if (r?.error) setError(r.error); })}>{t("yesCancel")}</Button>
+            <Button type="button" variant="ghost" onClick={() => setMode("idle")}>{t("keep")}</Button>
           </div>
         </div>
       ) : null}
       {mode === "move" && ctx ? (
         <div className="flex flex-col gap-3 rounded-[var(--radius-control)] border border-border p-4">
           <label className="flex flex-col gap-1.5 text-sm font-medium sm:max-w-xs">
-            Groomer
+            {t("groomer")}
             <Select value={groomer} onChange={(e) => { setGroomer(e.target.value); setStartsAt(null); setDate(null); }}>
-              <option value={booking.groomerId}>{booking.groomer} (same as now)</option>
-              <option value="">Any groomer</option>
+              <option value={booking.groomerId}>{t("sameAsNow", { name: booking.groomer })}</option>
+              <option value="">{t("anyGroomer")}</option>
             </Select>
           </label>
           <SlotPicker days={days} date={date} startsAt={startsAt} onDate={(x) => { setDate(x); setStartsAt(null); }} onTime={(iso) => setStartsAt(iso)} />
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={!startsAt || pending} onClick={() => startsAt && start(async () => { const r = await rescheduleByTokenAction(token, startsAt, groomer || null); if (r?.error) setError(r.error); })}>{pending ? "Moving…" : "Move to this time"}</Button>
-            <Button type="button" variant="ghost" onClick={() => setMode("idle")}>Back</Button>
+            <Button type="button" disabled={!startsAt || pending} onClick={() => startsAt && start(async () => { const r = await rescheduleByTokenAction(token, startsAt, groomer || null); if (r?.error) setError(r.error); })}>{pending ? t("moving") : t("moveHere")}</Button>
+            <Button type="button" variant="ghost" onClick={() => setMode("idle")}>{t("back")}</Button>
           </div>
         </div>
       ) : null}

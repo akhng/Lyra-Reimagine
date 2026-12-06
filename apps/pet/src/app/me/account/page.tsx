@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import Link from "next/link";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { Card, CardTitle } from "@lyra/ui";
 import { requireUser } from "@lyra/platform/auth/session";
 import { myClosedBusinesses } from "@lyra/platform/tenancy/context";
@@ -7,32 +7,33 @@ import { DeleteAccountForm } from "@/components/account/DeleteAccountForm";
 import { DeletionFacts } from "@/components/account/DeletionFacts";
 import { PageHeader } from "@/components/PageHeader";
 import { deletionSummary } from "@/features/account/queries";
-import { deletionBlocker } from "@/features/account/schemas";
+import { deletionBlocker } from "@/features/account/blocker";
+import { LEGAL_LANG } from "@/components/legal/legal-names";
+import { DATE_TIME } from "@/i18n/dates";
+import { titled } from "@/i18n/metadata";
 import { legalDetails } from "@/features/legal/details";
 
-export const metadata: Metadata = { title: "Your account" };
-
-const when = (iso: string, timeZone: string) =>
-  new Intl.DateTimeFormat("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone }).format(new Date(iso));
+export const generateMetadata = titled("account");
 
 /** Account details and deletion (ADR 0009). Everyone signed in reaches it from /me, staff included. */
 export default async function AccountPage() {
   const [user, summary, closed] = await Promise.all([requireUser(), deletionSummary(), myClosedBusinesses()]);
-  const blocker = deletionBlocker(summary);
+  const [blocker, t, common, format, locale] = await Promise.all([deletionBlocker(summary), getTranslations("account"), getTranslations("common"), getFormatter(), getLocale()]);
+  const when = (iso: string, timeZone: string) => format.dateTime(new Date(iso), { ...DATE_TIME, timeZone });
   const contact = legalDetails().contactEmail;
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <PageHeader title="Your account" description={<>Signed in as <strong className="text-text">{user.email}</strong></>} back={{ href: "/me", label: "Home" }} />
+      <PageHeader title={t("title")} description={t.rich("signedInAs", { email: user.email, strong: (c) => <strong className="text-text">{c}</strong> })} back={{ href: "/me", label: common("home") }} />
 
       {closed.length > 0 ? (
         <Card className="flex flex-col gap-3" aria-labelledby="closed-title">
-          <CardTitle id="closed-title">Closed businesses</CardTitle>
-          <p className="text-sm text-muted">Statements and tax invoices from businesses you closed. Save what you need before deleting your account: you can&apos;t see them afterwards.</p>
+          <CardTitle id="closed-title">{t("closedTitle")}</CardTitle>
+          <p className="text-sm text-muted">{t("closedBody")}</p>
           <ul className="flex flex-col gap-2">
             {closed.map((b) => (
               <li key={b.slug}>
                 <Link href={`/me/records/${b.slug}`} className="inline-flex min-h-11 items-center font-medium text-primary-text underline underline-offset-2">
-                  {b.name} records
+                  {t("records", { name: b.name })}
                 </Link>
               </li>
             ))}
@@ -42,47 +43,52 @@ export default async function AccountPage() {
 
       <Card className="flex flex-col gap-5">
         <div>
-          <CardTitle>Delete your account</CardTitle>
-          <p className="mt-1 text-sm text-muted">Deleting your account signs you out everywhere and can&apos;t be undone.</p>
+          <CardTitle>{t("deleteTitle")}</CardTitle>
+          <p className="mt-1 text-sm text-muted">{t("deleteBody")}</p>
         </div>
-        <DeletionFacts />
+        {/* What deletion keeps and removes mirrors the Privacy Policy, so it stays in English. */}
+        <div className="flex flex-col gap-2">
+          {locale === "en" ? null : <p className="text-sm text-muted">{t("factsEnglish")}</p>}
+          <div lang={LEGAL_LANG}>
+            <DeletionFacts />
+          </div>
+        </div>
 
         {summary.cancels > 0 || summary.staying.length > 0 || summary.staffOf > 0 ? (
           <div className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-surface-2 p-4 text-sm">
-            <h3 className="font-display font-semibold text-ink">Your bookings and teams</h3>
+            <h3 className="font-display font-semibold text-ink">{t("bookingsTitle")}</h3>
             {summary.cancels > 0 ? (
-              <p>
-                {summary.cancels === 1 ? "1 request or booking" : `${summary.cancels} requests or bookings`} will be cancelled. Anything you paid for them through Lyra Pet is refunded in full.
-              </p>
+              <p>{t("cancels", { count: summary.cancels })}</p>
             ) : null}
             {summary.staying.length > 0 ? (
               <>
-                <p>These bookings are inside the salon&apos;s cancellation window, so they stay booked. Contact the salon if you can&apos;t make it:</p>
+                <p>{t("staying")}</p>
                 <ul className="list-disc pl-5">
                   {summary.staying.map((b) => (
                     <li key={`${b.salon}-${b.startsAt}`}>
-                      {b.salon}, {when(b.startsAt, b.timezone)}
+                      {t("stayingItem", { salon: b.salon, when: when(b.startsAt, b.timezone) })}
                     </li>
                   ))}
                 </ul>
               </>
             ) : null}
-            {summary.staffOf > 0 ? <p>You&apos;ll be removed from {summary.staffOf === 1 ? "the salon team you belong to" : `the ${summary.staffOf} salon teams you belong to`}.</p> : null}
+            {summary.staffOf > 0 ? <p>{t("staffOf", { count: summary.staffOf })}</p> : null}
           </div>
         ) : null}
 
         {blocker ? (
           <p role="alert" className="rounded-[var(--radius-control)] border border-warning/40 bg-warning-tint px-4 py-3 text-sm text-text">
             {blocker}{" "}
-            {contact ? (
-              <>
-                Email{" "}
-                <a href={`mailto:${contact}`} className="font-medium text-primary-text underline underline-offset-2">
-                  {contact}
-                </a>
-                .
-              </>
-            ) : null}
+            {contact
+              ? t.rich("emailUs", {
+                  email: contact,
+                  a: (c) => (
+                    <a href={`mailto:${contact}`} className="font-medium text-primary-text underline underline-offset-2">
+                      {c}
+                    </a>
+                  ),
+                })
+              : null}
           </p>
         ) : (
           <DeleteAccountForm />

@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { requireUser } from "@lyra/platform/auth/session";
 import { serverEnv } from "@lyra/platform/env";
@@ -36,13 +37,14 @@ export async function connectStripeAction(slug: string): Promise<{ ok: false; er
 
 export async function payRequestAction(requestId: string): Promise<{ ok: false; error: string } | never> {
   const user = await requireUser();
-  if (!z.uuid().safeParse(requestId).success) return { ok: false, error: "That request isn't available." };
+  const t = await getTranslations("portal.errors");
+  if (!z.uuid().safeParse(requestId).success) return { ok: false, error: t("requestUnavailable") };
   let result: Awaited<ReturnType<typeof startCheckout>>;
   try {
     result = await startCheckout(requestId, user.email);
   } catch (e) {
     logger.warn({ requestId, err: e instanceof Error ? e.message.slice(0, 80) : "unknown" }, "checkout failed");
-    return { ok: false, error: "We couldn't start the payment. Please try again." };
+    return { ok: false, error: t("paymentFailed") };
   }
   if (!result.ok) return result;
   redirect(result.url);

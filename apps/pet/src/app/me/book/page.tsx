@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import { Check, MapPin } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { buttonVariants, cn, EmptyState } from "@lyra/ui";
 import { Mascot } from "@/components/mascots/Mascot";
@@ -11,7 +11,10 @@ import { formatAud } from "@/features/services/pricing";
 import { getSessionUser } from "@lyra/platform/auth/session";
 import { GuestBook } from "@/components/guest/GuestPages";
 
-export const metadata: Metadata = { title: "Book a groom" };
+import { breedText } from "@/components/portal/pet-text";
+import { titled } from "@/i18n/metadata";
+
+export const generateMetadata = titled("bookAGroom");
 
 /**
  * The booking request journey (ADR 0003). Steps 1–2 (pet, salon) are links,
@@ -21,7 +24,7 @@ export const metadata: Metadata = { title: "Book a groom" };
 export default async function Book({ searchParams }: { searchParams: Promise<{ pet?: string; salon?: string }> }) {
   if (!(await getSessionUser())) return <GuestBook />;
   const sp = await searchParams;
-  const [pets, salons, favourites] = await Promise.all([myOwnerPets(), listings(), myFavourites()]);
+  const [pets, salons, favourites, t, salonsT, petsT, titles, common] = await Promise.all([myOwnerPets(), listings(), myFavourites(), getTranslations("book"), getTranslations("salons"), getTranslations("pets"), getTranslations("titles"), getTranslations("common")]);
   const pet = pets.find((p) => p.id === sp.pet) ?? (pets.length === 1 ? pets[0] : undefined);
   const chosen = sp.salon ? await listing(sp.salon) : null;
   const q = (over: Record<string, string | undefined>) => {
@@ -31,18 +34,18 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ p
   // A salon can only take a request if it's accepting and has at least one service bookable online.
   const bookable = salons.filter((s) => s.accepting && s.services > 0);
   const steps = [
-    { n: 1, label: "Pet", done: !!pet, value: pet?.name, href: q({ pet: undefined }) },
-    { n: 2, label: "Salon", done: !!chosen, value: chosen?.name, href: q({ salon: undefined }) },
+    { n: 1, label: t("stepPet"), done: !!pet, value: pet?.name, href: q({ pet: undefined }) },
+    { n: 2, label: t("stepSalon"), done: !!chosen, value: chosen?.name, href: q({ salon: undefined }) },
   ];
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <PageHeader title="Book a groom" description="Send a request; the salon confirms a time with one of their groomers." back={{ href: "/me", label: "Home" }} />
-      <ol className="flex flex-wrap gap-2" aria-label="Your choices">
+      <PageHeader title={titles("bookAGroom")} description={t("description")} back={{ href: "/me", label: common("home") }} />
+      <ol className="flex flex-wrap gap-2" aria-label={t("choices")}>
         {steps.map((s) => (
           <li key={s.n}>
             {s.done ? (
               <Link href={s.href} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-mint-tint px-4 text-sm font-bold text-success hover:underline">
-                <Check className="size-4" aria-hidden /> {s.label}: {s.value} <span className="sr-only">(change)</span>
+                <Check className="size-4" aria-hidden /> {t("chosen", { label: s.label, value: s.value ?? "" })} <span className="sr-only">{t("change")}</span>
               </Link>
             ) : (
               <span className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-surface-2 px-4 text-sm font-bold text-muted">
@@ -54,10 +57,10 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ p
       </ol>
 
       {!pets.length ? (
-        <EmptyState art={<Mascot name="coco" mood="curious" className="w-28" />} title="Add a pet first" description="Requests are for one of your pets, so the salon knows who's coming." action={<Link href="/me/pets/new" className={buttonVariants()}>Add a pet</Link>} />
+        <EmptyState art={<Mascot name="coco" mood="curious" className="w-28" />} title={t("addPetFirstTitle")} description={t("addPetFirstBody")} action={<Link href="/me/pets/new" className={buttonVariants()}>{titles("addPet")}</Link>} />
       ) : !pet ? (
         <section aria-labelledby="choose-pet" className="flex flex-col gap-3">
-          <h2 id="choose-pet" className="font-display text-xl font-semibold text-ink">1. Who&apos;s getting groomed?</h2>
+          <h2 id="choose-pet" className="font-display text-xl font-semibold text-ink">{t("whoTitle")}</h2>
           <ul className="grid gap-3 sm:grid-cols-2">
             {pets.map((p) => (
               <li key={p.id}>
@@ -65,7 +68,7 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ p
                   <PetAvatar url={p.photoUrl} species={p.species} name={p.name} />
                   <span>
                     <span className="block font-display text-lg font-semibold text-ink">{p.name}</span>
-                    <span className="block text-sm text-muted">{p.breed ?? (p.species === "cat" ? "Cat" : "Dog")}</span>
+                    <span className="block text-sm text-muted">{breedText(petsT, p.breed, p.species)}</span>
                   </span>
                 </Link>
               </li>
@@ -74,7 +77,7 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ p
         </section>
       ) : !chosen ? (
         <section aria-labelledby="choose-salon" className="flex flex-col gap-3">
-          <h2 id="choose-salon" className="font-display text-xl font-semibold text-ink">2. Choose a salon</h2>
+          <h2 id="choose-salon" className="font-display text-xl font-semibold text-ink">{t("salonTitle")}</h2>
           {bookable.length ? (
             <ul className="grid gap-3 sm:grid-cols-2">
               {[...bookable].sort((a, b) => Number(favourites.has(b.slug)) - Number(favourites.has(a.slug))).map((s) => (
@@ -86,18 +89,18 @@ export default async function Book({ searchParams }: { searchParams: Promise<{ p
                         <MapPin className="size-4" aria-hidden /> {s.suburb}
                       </span>
                     ) : null}
-                    <span className="text-sm font-semibold text-ink">{s.fromCents !== null ? `From ${formatAud(s.fromCents)}` : `${s.services} services`}{favourites.has(s.slug) ? " · Favourite" : ""}</span>
+                    <span className="text-sm font-semibold text-ink">{s.fromCents !== null ? salonsT("fromCap", { price: formatAud(s.fromCents) }) : salonsT("services", { count: s.services })}{favourites.has(s.slug) ? t("favourite") : ""}</span>
                     <Mascot name={s.mascot} pose="peek" className="absolute -right-2 -bottom-3 w-16" />
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <EmptyState art={<Mascot name="luna" mood="curious" className="w-28" />} title="No salons are taking requests yet" description="Salons appear here once they switch on their Lyra Pet listing." />
+            <EmptyState art={<Mascot name="luna" mood="curious" className="w-28" />} title={t("noSalonsTitle")} description={t("noSalonsBody")} />
           )}
         </section>
       ) : !chosen.accepting || !chosen.services.length ? (
-        <EmptyState art={<Mascot name="luna" mood="sleepy" className="w-28" />} title={`${chosen.name} isn't taking requests right now`} description={chosen.accepting ? "They haven't put any services up for online booking yet. Choose another salon, or try again later." : "Choose another salon, or try again later."} action={<Link href={q({ salon: undefined })} className={buttonVariants({ variant: "secondary" })}>Choose another salon</Link>} />
+        <EmptyState art={<Mascot name="luna" mood="sleepy" className="w-28" />} title={t("notTakingTitle", { name: chosen.name })} description={chosen.accepting ? t("noServices") : t("tryLater")} action={<Link href={q({ salon: undefined })} className={buttonVariants({ variant: "secondary" })}>{t("chooseAnother")}</Link>} />
       ) : (
         <BookingWizard key={`${pet.id}-${chosen.slug}`} pet={pet} listing={chosen} payOnline={await listingPaysOnline(chosen.slug)} />
       )}

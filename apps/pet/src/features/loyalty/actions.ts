@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { requireUser } from "@lyra/platform/auth/session";
 import { logger } from "@lyra/platform/logger";
@@ -78,9 +79,10 @@ export async function replyReviewAction(slug: string, reviewId: string, _prev: F
 export async function submitReviewAction(appointmentId: string, _prev: FormState, form: FormData): Promise<FormState> {
   await requireUser();
   const parsed = z.object({ rating: z.coerce.number().int().min(1, "Choose a rating").max(5), comment: z.string().trim().max(1000) }).safeParse({ rating: text(form, "rating") || "0", comment: text(form, "comment") });
-  if (!parsed.success || !z.uuid().safeParse(appointmentId).success) return { fields: { rating: "Choose a rating from 1 to 5 stars" } };
+  const t = await getTranslations("portal.errors");
+  if (!parsed.success || !z.uuid().safeParse(appointmentId).success) return { fields: { rating: t("ratingRequired") } };
   const db = await createSupabaseServerClient();
   const { error } = await db.rpc("submit_review", { p_appointment: appointmentId, p_rating: parsed.data.rating, p_comment: parsed.data.comment });
-  if (error) return { error: error.message === "already_reviewed" ? "You've already reviewed this groom." : "We couldn't save your review." };
+  if (error) return { error: error.message === "already_reviewed" ? t("alreadyReviewed") : t("reviewFailed") };
   return { ok: true };
 }

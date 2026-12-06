@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Card } from "@lyra/ui";
 import { SafetyControls } from "@/components/messages/SafetyControls";
@@ -7,20 +7,22 @@ import { Thread } from "@/components/messages/Thread";
 import { PageHeader } from "@/components/PageHeader";
 import { myConversations, thread } from "@/features/messages/queries";
 
-export const metadata: Metadata = { title: "Conversation" };
+import { titled } from "@/i18n/metadata";
+
+export const generateMetadata = titled("messages");
 
 /** One conversation with a salon, from the pet owner's side. */
 export default async function MyConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [t, list] = await Promise.all([thread(id), myConversations()]);
+  const [t, list, m] = await Promise.all([thread(id), myConversations(), getTranslations("messages")]);
   const c = list.find((x) => x.id === id);
   if (!t || !c) notFound();
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <PageHeader title={c.businessName} back={{ href: "/me/messages", label: "Messages" }} actions={<Link href={`/me/salons/${c.businessSlug}`} className="text-sm font-semibold text-primary-text underline-offset-4 hover:underline">View salon</Link>} />
+      <PageHeader title={c.businessName} back={{ href: "/me/messages", label: m("list") }} actions={<Link href={`/me/salons/${c.businessSlug}`} className="text-sm font-semibold text-primary-text underline-offset-4 hover:underline">{m("viewSalon")}</Link>} />
       <p className="text-sm text-muted">
-        Your messages are seen by {c.businessName}&apos;s team: the owner, front desk and your groomer. They never see your email or phone number.
-        {t.contactUnlocked ? null : " Phone numbers, emails and links are hidden until you've paid for a booking through Lyra Pet."}
+        {m("privacy", { salon: c.businessName })}
+        {t.contactUnlocked ? null : ` ${m("contactHidden")}`}
       </p>
       <Thread
         conversationId={t.id}
@@ -28,10 +30,10 @@ export default async function MyConversationPage({ params }: { params: Promise<{
         viewer="customer"
         timezone={c.timezone}
         canSend={t.blockedBy === null}
-        disabledReason={t.blockedBy === "customer" ? "You blocked this conversation. Unblock it to send messages." : `${c.businessName} has paused this conversation.`}
+        disabledReason={t.blockedBy === "customer" ? m("youBlocked") : m("salonPaused", { salon: c.businessName })}
       />
       <Card>
-        <h2 className="font-display text-lg font-semibold text-ink">Something wrong?</h2>
+        <h2 className="font-display text-lg font-semibold text-ink">{m("somethingWrong")}</h2>
         <div className="mt-3">
           <SafetyControls conversationId={t.id} path={`/me/messages/${t.id}`} blockedBy={t.blockedBy} side="customer" canBlock />
         </div>

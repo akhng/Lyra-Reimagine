@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import { after } from "next/server";
 import { requireUser } from "@lyra/platform/auth/session";
 import { logger } from "@lyra/platform/logger";
@@ -8,7 +9,8 @@ import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 import { processRefunds } from "@/features/payments/service";
 import { text, type FormState } from "@/lib/form";
 import { deletionSummary } from "./queries";
-import { confirmsEmail, deletionBlocker } from "./schemas";
+import { deletionBlocker } from "./blocker";
+import { confirmsEmail } from "./schemas";
 
 const OWNER_MEDIA = "owner-media";
 
@@ -34,16 +36,16 @@ async function removeOwnPhotos(userId: string): Promise<boolean> {
  * booking and payment records stay with the salons, unlinked.
  */
 export async function deleteAccountAction(_prev: FormState, form: FormData): Promise<FormState> {
-  const user = await requireUser();
-  if (!confirmsEmail(text(form, "confirmEmail"), user.email)) return { fields: { confirmEmail: "Type the email address you sign in with." } };
+  const [user, t] = await Promise.all([requireUser(), getTranslations("account.errors")]);
+  if (!confirmsEmail(text(form, "confirmEmail"), user.email)) return { fields: { confirmEmail: t("confirmEmail") } };
 
   const summary = await deletionSummary();
-  const blocker = deletionBlocker(summary);
+  const blocker = await deletionBlocker(summary);
   if (blocker) return { error: blocker };
 
   if (!(await removeOwnPhotos(user.id))) {
     logger.warn({ userId: user.id }, "account deletion: photo removal failed");
-    return { error: "We couldn't delete your photos, so your account hasn't been deleted. Please try again." };
+    return { error: t("photosFailed") };
   }
 
   // SERVICE ROLE (ADR 0009): deleting an auth user needs the admin API. The id is the signed-in
@@ -51,7 +53,7 @@ export async function deleteAccountAction(_prev: FormState, form: FormData): Pro
   const { error } = await createSupabaseAdminClient().auth.admin.deleteUser(user.id);
   if (error) {
     logger.error({ userId: user.id, status: error.status, code: error.code }, "account deletion failed");
-    return { error: "We couldn't delete your account. Please try again, or contact us." };
+    return { error: t("deleteFailed") };
   }
   logger.info({ userId: user.id, cancelled: summary.cancels }, "account deleted");
 

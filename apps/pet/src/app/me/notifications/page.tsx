@@ -1,16 +1,18 @@
-import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { NotificationList } from "@/components/notifications/NotificationList";
 import { PageHeader } from "@/components/PageHeader";
 import { myNotifications } from "@/features/notifications/queries";
 import { nowMs } from "@/features/scheduling/time";
 
-export const metadata: Metadata = { title: "Notifications" };
+import { titled } from "@/i18n/metadata";
+
+export const generateMetadata = titled("notifications");
 
 export default async function MyNotifications() {
-  const items = await myNotifications("customer");
+  const [items, t, titles, common] = await Promise.all([myNotifications("customer"), getTranslations("notifications"), getTranslations("titles"), getTranslations("common")]);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <PageHeader title="Notifications" description="Updates about your requests and appointments." back={{ href: "/me", label: "Home" }} />
+      <PageHeader title={titles("notifications")} description={t("description")} back={{ href: "/me", label: common("home") }} />
       <NotificationList items={items} audience="customer" path="/me" now={nowMs()} />
     </div>
   );

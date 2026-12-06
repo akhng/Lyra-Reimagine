@@ -1,6 +1,7 @@
 "use client";
 import { X } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useRef, type ReactNode } from "react";
 import { buttonVariants } from "@lyra/ui";
 import { Mascot } from "../mascots/Mascot";
@@ -12,6 +13,7 @@ import { authHref } from "./auth-href";
  * they come back to `next`, ready to carry on.
  */
 export function SignUpPrompt({ next, title, body, children, className, label }: { next: string; title: string; body: string; children: ReactNode; className?: string; label?: string }) {
+  const t = useTranslations();
   const ref = useRef<HTMLDialogElement>(null);
   const close = () => ref.current?.close();
   return (
@@ -29,7 +31,7 @@ export function SignUpPrompt({ next, title, body, children, className, label }: 
         className="m-auto w-[min(92vw,26rem)] rounded-[var(--radius-card)] bg-surface p-0 text-text shadow-[var(--shadow-lift)] backdrop:bg-ink/40 backdrop:backdrop-blur-sm"
       >
         <div className="relative flex flex-col items-center gap-3 p-6 text-center">
-          <button type="button" onClick={close} aria-label="Close" className="absolute top-2 right-2 grid size-11 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink">
+          <button type="button" onClick={close} aria-label={t("common.close")} className="absolute top-2 right-2 grid size-11 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-ink">
             <X className="size-5" aria-hidden />
           </button>
           <Mascot name="coco" mood="excited" pose="wave" className="w-24" />
@@ -38,13 +40,13 @@ export function SignUpPrompt({ next, title, body, children, className, label }: 
           </h2>
           <p className="text-sm text-muted">{body}</p>
           <Link href={authHref("signup", next)} className={buttonVariants({ size: "lg", className: "mt-2 w-full" })}>
-            Create a free account
+            {t("common.createFreeAccount")}
           </Link>
           <Link href={authHref("login", next)} className={buttonVariants({ variant: "secondary", className: "w-full" })}>
-            I already have an account
+            {t("guest.prompt.haveAccount")}
           </Link>
           <button type="button" onClick={close} className="min-h-11 text-sm font-semibold text-primary-text hover:underline">
-            Keep looking around
+            {t("guest.prompt.keepLooking")}
           </button>
         </div>
       </dialog>

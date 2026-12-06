@@ -1,9 +1,11 @@
+import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { FormField, Input, Textarea } from "@lyra/ui";
 import type { FormState } from "@/lib/form";
 
 /** The form-level message: an alert for errors, a status for success. */
 export function FormStatus({ state, saved }: { state: FormState; saved?: string }) {
+  const t = useTranslations("portal.errors");
   if (state?.error)
     return (
       <p role="alert" className="text-sm font-medium text-danger">
@@ -13,7 +15,7 @@ export function FormStatus({ state, saved }: { state: FormState; saved?: string 
   if (state?.fields && Object.keys(state.fields).length)
     return (
       <p role="alert" className="text-sm font-medium text-danger">
-        Please check the highlighted fields.
+        {t("checkFields")}
       </p>
     );
   return state?.ok && saved ? (

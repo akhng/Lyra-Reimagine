@@ -1,14 +1,17 @@
-import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { Card } from "@lyra/ui";
 import { PageHeader } from "@/components/PageHeader";
 import { OwnerPetForm } from "@/components/portal/OwnerPetForm";
 
-export const metadata: Metadata = { title: "Add a pet" };
+import { titled } from "@/i18n/metadata";
 
-export default function NewPet() {
+export const generateMetadata = titled("addPet");
+
+export default async function NewPet() {
+  const [t, titles] = await Promise.all([getTranslations("pets"), getTranslations("titles")]);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <PageHeader title="Add a pet" description="You can add a photo once your pet is saved." back={{ href: "/me", label: "My pets" }} />
+      <PageHeader title={titles("addPet")} description={t("profile.newDescription")} back={{ href: "/me", label: t("profile.back") }} />
       <Card>
         <OwnerPetForm />
       </Card>

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Badge, buttonVariants } from "@lyra/ui";
 import { Mascot, type MascotName } from "../mascots/Mascot";
 import { PageHeader } from "../PageHeader";
@@ -18,16 +19,17 @@ export function GuestPreview({ title, description, next, mascot, example, points
   example: { icon: LucideIcon; title: string; body: string; tint: string };
   points: string[];
 }) {
+  const t = useTranslations();
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <PageHeader title={title} description={description} back={{ href: "/me", label: "Home" }} />
-      <section aria-label="Example" className="relative overflow-hidden rounded-[32px] bg-glow p-6 sm:p-8">
+      <PageHeader title={title} description={description} back={{ href: "/me", label: t("common.home") }} />
+      <section aria-label={t("common.example")} className="relative overflow-hidden rounded-[32px] bg-glow p-6 sm:p-8">
         <div className={`relative z-10 flex max-w-md items-start gap-4 rounded-[var(--radius-card)] p-5 shadow-[var(--shadow-card)] ${example.tint}`}>
           <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-surface/80 text-ink">
             <example.icon className="size-6" aria-hidden />
           </span>
           <span className="min-w-0">
-            <Badge>Example</Badge>
+            <Badge>{t("common.example")}</Badge>
             <span className="mt-1 block font-display text-lg font-semibold text-ink">{example.title}</span>
             <span className="block text-sm text-ink/80">{example.body}</span>
           </span>
@@ -36,7 +38,7 @@ export function GuestPreview({ title, description, next, mascot, example, points
       </section>
       <section aria-labelledby="guest-points" className="flex flex-col gap-3">
         <h2 id="guest-points" className="font-display text-xl font-semibold text-ink">
-          With a free account
+          {t("guest.preview.withAccount")}
         </h2>
         <ul className="flex list-disc flex-col gap-1.5 pl-5 text-ink">
           {points.map((p) => (
@@ -45,10 +47,10 @@ export function GuestPreview({ title, description, next, mascot, example, points
         </ul>
         <div className="mt-2 flex flex-wrap gap-3">
           <Link href={authHref("signup", next)} className={buttonVariants()}>
-            Create a free account
+            {t("common.createFreeAccount")}
           </Link>
           <Link href="/me/salons" className={buttonVariants({ variant: "secondary" })}>
-            Browse salons
+            {t("common.browseSalons")}
           </Link>
         </div>
       </section>

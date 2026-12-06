@@ -1,12 +1,13 @@
 "use client";
 import { X } from "lucide-react";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { buttonVariants } from "@lyra/ui";
 import { Mascot } from "@/components/mascots/Mascot";
 import { markNotificationsReadAction } from "@/features/notifications/actions";
 import { renderNotification, type NotificationData } from "@/features/notifications/templates";
+import { textKit } from "@/i18n/kit";
 
 export type DeclinedNotice = { id: number; data: NotificationData };
 
@@ -29,7 +30,7 @@ export function DeclinedNotices({ notices }: { notices: DeclinedNotice[] }) {
 function Notice({ notice }: { notice: DeclinedNotice }) {
   const t = useTranslations("notifications");
   const [pending, start] = useTransition();
-  const r = renderNotification("request_rejected", notice.data);
+  const r = renderNotification("request_rejected", notice.data, textKit(useTranslations("ntext"), useFormatter()));
   const href = notice.data.requestId ? `/me/requests/${notice.data.requestId}` : "/me/bookings";
   return (
     <section aria-label={t("bookingUpdate")} className="animate-pop relative flex items-center gap-4 rounded-[var(--radius-card)] bg-coral-tint p-4 pr-14 shadow-[var(--shadow-card)] sm:p-5 sm:pr-16">

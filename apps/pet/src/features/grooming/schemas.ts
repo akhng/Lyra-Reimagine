@@ -4,13 +4,13 @@ const optional = (max: number) => z.string().trim().max(max).transform((v) => (v
 
 export const groomingRecordSchema = z.object({
   petId: z.uuid(),
-  groomedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the date"),
+  groomedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "chooseTheDate"),
   groomerId: z.union([z.literal(""), z.uuid()]).transform((v) => (v === "" ? null : v)),
   serviceIds: z.array(z.uuid()).max(10).transform((ids) => [...new Set(ids)]),
   durationMinutes: z
     .string()
     .trim()
-    .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 720), "Minutes between 1 and 720")
+    .refine((v) => v === "" || (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 720), "minutesBetween1720")
     .transform((v) => (v === "" ? null : Number(v))),
   haircut: optional(300),
   shampoo: optional(120),

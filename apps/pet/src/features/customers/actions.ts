@@ -1,11 +1,12 @@
 "use server";
+import { tx, fieldText } from "@/lib/errors";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { logger } from "@lyra/platform/logger";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 import { requireBusiness } from "@lyra/platform/tenancy/context";
 import { can } from "@lyra/platform/tenancy/roles";
-import { fieldErrors, text, type FormState } from "@/lib/form";
+import { text, type FormState } from "@/lib/form";
 import { contactSchema, customerSchema } from "./schemas";
 
 function parse(form: FormData) {
@@ -17,9 +18,9 @@ function parse(form: FormData) {
 /** Create or update a customer and their contact details (owner, manager, receptionist). */
 export async function saveCustomerAction(slug: string, customerId: string | null, _prev: FormState, form: FormData): Promise<FormState> {
   const ctx = await requireBusiness(slug);
-  if (!can(ctx.role, "customers.contact")) return { error: "Only owners, managers and reception can add or edit customers." };
+  if (!can(ctx.role, "customers.contact")) return { error: await tx("customersFrontDeskOnly") };
   const { customer, contact } = parse(form);
-  if (!customer.success || !contact.success) return { fields: { ...(customer.success ? {} : fieldErrors(customer.error.issues)), ...(contact.success ? {} : fieldErrors(contact.error.issues)) } };
+  if (!customer.success || !contact.success) return { fields: { ...(customer.success ? {} : await fieldText(customer.error.issues)), ...(contact.success ? {} : await fieldText(contact.error.issues)) } };
   const c = customer.data;
   const db = await createSupabaseServerClient();
   const row = { first_name: c.firstName, last_name: c.lastName, preferred_contact: c.preferredContact, preferred_groomer_id: c.preferredGroomerId, notes: c.notes, is_vip: c.isVip, marketing_consent: c.marketingConsent };
@@ -47,7 +48,7 @@ function contactRow(c: { email: string | null; mobile: string | null; addressLin
   return { email: c.email, mobile: c.mobile, address_line: c.addressLine, suburb: c.suburb, state: c.state, postcode: c.postcode };
 }
 
-function failed(what: string, code: string | undefined, business: string): FormState {
+async function failed(what: string, code: string | undefined, business: string): Promise<FormState> {
   logger.error({ code, business }, `${what} failed`);
-  return { error: "We couldn't save that. Please try again." };
+  return { error: await tx("saveFailed") };
 }

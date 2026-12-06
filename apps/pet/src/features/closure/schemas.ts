@@ -18,7 +18,7 @@ export function confirmsName(typed: string, name: string): boolean {
 }
 
 export const CLOSE_ERRORS: Record<string, string> = {
-  not_found: "Only an owner can close the business.",
-  not_active: "This business is already closed.",
-  confirm_mismatch: "Type the business name exactly as it appears above.",
+  not_found: "onlyOwnerCloseBusiness",
+  not_active: "businessAlreadyClosed",
+  confirm_mismatch: "typeBusinessNameExactly",
 };

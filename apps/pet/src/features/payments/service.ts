@@ -1,3 +1,4 @@
+import { tx } from "@/lib/errors";
 import "server-only";
 import { after } from "next/server";
 import { serverEnv } from "@lyra/platform/env";
@@ -39,19 +40,19 @@ export async function syncAccount(businessId: string, accountId: string): Promis
 /** Starts Stripe Checkout for a draft request owned by the signed-in customer. Returns the URL to send them to. */
 export async function startCheckout(requestId: string, customerEmail: string | null): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
   const provider = paymentsProvider();
-  if (!provider) return { ok: false, error: "Online payment isn't available right now." };
+  if (!provider) return { ok: false, error: await tx("onlinePaymentIsntAvailable") };
   const db = await createSupabaseServerClient();
   const { data: r } = await db.from("booking_requests").select("id, business_id, status, estimate_cents, pets!booking_requests_pet_id_business_id_fkey(name), booking_request_services(name, position)").eq("id", requestId).maybeSingle();
-  if (!r || r.status !== "draft" || !r.estimate_cents) return { ok: false, error: "This request doesn't need paying." };
+  if (!r || r.status !== "draft" || !r.estimate_cents) return { ok: false, error: await tx("requestDoesntNeedPaying") };
   // Customers can't read salons' payment accounts (RLS); the server reads the account id for the request's salon.
   const { data: acct } = await createSupabaseAdminClient().from("payment_accounts").select("stripe_account_id, charges_enabled").eq("business_id", r.business_id).maybeSingle();
-  if (!acct?.charges_enabled) return { ok: false, error: "This salon isn't taking online payments right now." };
+  if (!acct?.charges_enabled) return { ok: false, error: await tx("noOnlinePayments") };
   // The salon's current rate (0 during its free period, ADR 0007), from the database, which
   // record_checkout checks again. Server-only function, for a business read above.
   const { data: feeBps, error: feeError } = await createSupabaseAdminClient().rpc("service_fee_bps", { p_business: r.business_id });
   if (feeError || typeof feeBps !== "number") {
     logger.warn({ requestId: r.id, code: feeError?.code }, "fee rate lookup failed");
-    return { ok: false, error: "We couldn't start the payment. Please try again." };
+    return { ok: false, error: await tx("weCouldntStartPayment") };
   }
   const env = serverEnv();
   const services = [...(r.booking_request_services as Array<{ name: string; position: number }>)].sort((a, b) => a.position - b.position).map((s) => s.name).join(", ");
@@ -70,7 +71,7 @@ export async function startCheckout(requestId: string, customerEmail: string | n
   const { error } = await db.rpc("record_checkout", { p_request: r.id, p_session: session.id, p_fee_bps: feeBps });
   if (error) {
     logger.warn({ requestId: r.id, code: error.code }, "record checkout failed");
-    return { ok: false, error: "We couldn't start the payment. Please try again." };
+    return { ok: false, error: await tx("weCouldntStartPayment") };
   }
   return { ok: true, url: session.url };
 }

@@ -4,9 +4,8 @@ import { useActionState, useState } from "react";
 import { Button, FormField, Input, Select } from "@lyra/ui";
 import { FormStatus } from "@/components/FormBits";
 import { inviteAction } from "@/features/team/actions";
-import type { ROLE_LABELS } from "@/features/team/schemas";
+import type { RoleOption } from "@/features/team/schemas";
 
-type RoleOption = keyof typeof ROLE_LABELS;
 
 /** Invite someone by email. Afterwards the link is shown once, to share if the email doesn't arrive. */
 export function InviteForm({ slug, roles }: { slug: string; roles: RoleOption[] }) {

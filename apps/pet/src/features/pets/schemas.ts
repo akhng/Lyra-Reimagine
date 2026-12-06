@@ -11,26 +11,26 @@ const optionalNumber = (min: number, max: number, message: string) =>
     .transform((v) => (v === "" ? null : Number(v)));
 
 export const petSchema = z.object({
-  name: z.string().trim().min(1, "Enter the pet's name").max(60),
+  name: z.string().trim().min(1, "petNameRequired").max(60),
   species: z.enum(["dog", "cat", "other"]),
   breed: optional(80),
   size: z.enum(["", ...PET_SIZES]).transform((v) => (v === "" ? null : v)),
   dateOfBirth: z
     .string()
     .trim()
-    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "Use a valid date")
+    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), "useValidDate")
     .transform((v) => (v === "" ? null : v)),
-  estimatedAgeYears: optionalNumber(0, 40, "Enter an age between 0 and 40"),
+  estimatedAgeYears: optionalNumber(0, 40, "enterAgeBetween0"),
   sex: z.enum(["male", "female", "unknown"]),
-  weightKg: optionalNumber(0, 150, "Enter a weight in kg"),
+  weightKg: optionalNumber(0, 150, "enterWeightKg"),
   coatType: optional(60),
   coatColour: optional(60),
   microchip: z
     .string()
     .trim()
-    .refine((v) => v === "" || /^[0-9A-Za-z]{9,20}$/.test(v), "Microchip numbers are 9–20 letters or digits")
+    .refine((v) => v === "" || /^[0-9A-Za-z]{9,20}$/.test(v), "microchipNumbersAre9")
     .transform((v) => (v === "" ? null : v)),
-  groomIntervalWeeks: optionalNumber(1, 52, "Every 1–52 weeks").transform((v) => (v === null ? null : Math.round(v))),
+  groomIntervalWeeks: optionalNumber(1, 52, "every152Weeks").transform((v) => (v === null ? null : Math.round(v))),
   preferredCut: optional(200),
   coatLength: optional(100),
   groomingStyle: optional(200),

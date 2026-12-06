@@ -1,20 +1,21 @@
 "use server";
+import { tx, fieldText } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
 import { logger } from "@lyra/platform/logger";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 import { requireBusiness } from "@lyra/platform/tenancy/context";
 import { can } from "@lyra/platform/tenancy/roles";
-import { fieldErrors } from "@/lib/form";
+
 import { estimatePrice } from "../services/pricing";
 import { addDays, fromLocal, hhmmToMinutes, toLocal } from "./time";
 import * as s from "./schemas";
 
 export type ScheduleResult = { ok?: boolean; error?: string; fields?: Record<string, string>; id?: string; skipped?: string[] };
-const CLASH = "That time clashes with another appointment for this groomer.";
-const FORBIDDEN = "Only owners, managers and reception can do that.";
-const failed = (what: string, code: string | undefined, business: string): ScheduleResult => {
+const CLASH = "timeClashesAnotherAppointment";
+const FORBIDDEN = "frontDeskOnly";
+const failed = async (what: string, code: string | undefined, business: string): Promise<ScheduleResult> => {
   logger.error({ code, business }, `${what} failed`);
-  return { error: "We couldn't save that. Please try again." };
+  return { error: await tx("saveFailed") };
 };
 const refresh = (slug: string) => {
   revalidatePath(`/b/${slug}/calendar`);
@@ -29,17 +30,17 @@ async function zoneFor(db: Awaited<ReturnType<typeof createSupabaseServerClient>
 /** Book an appointment (optionally repeating every N weeks). Repeats that clash are skipped and reported. */
 export async function createAppointmentAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const ctx = await requireBusiness(slug);
-  if (!can(ctx.role, "appointments.manage")) return { error: FORBIDDEN };
+  if (!can(ctx.role, "appointments.manage")) return { error: await tx(FORBIDDEN) };
   const p = s.appointmentSchema.safeParse(input);
-  if (!p.success) return { fields: fieldErrors(p.error.issues) };
+  if (!p.success) return { fields: await fieldText(p.error.issues) };
   const a = p.data;
   const db = await createSupabaseServerClient();
   const [{ data: services }, { data: pet }] = await Promise.all([
     db.from("services").select("id, name, duration_minutes, buffer_minutes, base_price_cents, price_from, position, service_price_rules(kind, match_value, price_cents)").eq("business_id", ctx.business.id).in("id", a.serviceIds),
     db.from("pets").select("id, customer_id, size, breed").eq("business_id", ctx.business.id).eq("id", a.petId).maybeSingle(),
   ]);
-  if (!services || services.length !== a.serviceIds.length) return { fields: { serviceIds: "Choose services from your list" } };
-  if (!pet || pet.customer_id !== a.customerId) return { fields: { petId: "Choose one of this customer's pets" } };
+  if (!services || services.length !== a.serviceIds.length) return { fields: { serviceIds: await tx("chooseServicesFromList") } };
+  if (!pet || pet.customer_id !== a.customerId) return { fields: { petId: await tx("chooseOneCustomersPets") } };
   const priced = services.map((sv) => ({ sv, est: estimatePrice({ basePriceCents: sv.base_price_cents, priceFrom: sv.price_from, rules: sv.service_price_rules.map((r) => ({ kind: r.kind, matchValue: r.match_value, priceCents: r.price_cents })) }, { size: pet.size, breed: pet.breed }, a.coatConditions) }));
   const minutes = services.reduce((n, sv) => n + sv.duration_minutes, 0);
   const buffer = services.reduce((n, sv) => Math.max(n, sv.buffer_minutes), 0);
@@ -65,7 +66,7 @@ export async function createAppointmentAction(slug: string, input: unknown): Pro
     };
     const { data, error } = await db.from("appointments").insert(row).select("id").single();
     if (error?.code === "23P01") {
-      if (i === 0 && repeats === 1) return { error: CLASH };
+      if (i === 0 && repeats === 1) return { error: await tx(CLASH) };
       skipped.push(date);
       continue;
     }
@@ -74,22 +75,22 @@ export async function createAppointmentAction(slug: string, input: unknown): Pro
     const { error: se } = await db.from("appointment_services").insert(priced.map(({ sv, est }, idx) => ({ business_id: ctx.business.id, appointment_id: data.id, service_id: sv.id, name: sv.name, duration_minutes: sv.duration_minutes, price_cents: est.totalCents, position: idx })));
     if (se) return failed("save appointment services", se.code, ctx.business.id);
   }
-  if (!firstId) return { error: "Every date clashes with another appointment for this groomer.", skipped };
+  if (!firstId) return { error: await tx("everyDateClashesAnother"), skipped };
   refresh(slug);
   return { ok: true, id: firstId, skipped };
 }
 
 async function moveTo(slug: string, id: string, startMs: number, groomerId: string): Promise<ScheduleResult> {
   const ctx = await requireBusiness(slug);
-  if (!can(ctx.role, "appointments.manage")) return { error: FORBIDDEN };
+  if (!can(ctx.role, "appointments.manage")) return { error: await tx(FORBIDDEN) };
   const db = await createSupabaseServerClient();
   const { data: a } = await db.from("appointments").select("starts_at, service_ends_at, ends_at, status").eq("business_id", ctx.business.id).eq("id", id).maybeSingle();
-  if (!a) return { error: "That appointment isn't available." };
-  if (a.status === "cancelled" || a.status === "completed" || a.status === "no_show") return { error: "Finished or cancelled appointments can't be moved." };
+  if (!a) return { error: await tx("appointmentIsntAvailable") };
+  if (a.status === "cancelled" || a.status === "completed" || a.status === "no_show") return { error: await tx("finishedCancelledAppointmentsCant") };
   const service = Date.parse(a.service_ends_at) - Date.parse(a.starts_at);
   const block = Date.parse(a.ends_at) - Date.parse(a.starts_at);
   const { error } = await db.from("appointments").update({ starts_at: new Date(startMs).toISOString(), service_ends_at: new Date(startMs + service).toISOString(), ends_at: new Date(startMs + block).toISOString(), groomer_id: groomerId }).eq("business_id", ctx.business.id).eq("id", id);
-  if (error?.code === "23P01") return { error: CLASH };
+  if (error?.code === "23P01") return { error: await tx(CLASH) };
   if (error) return failed("move appointment", error.code, ctx.business.id);
   refresh(slug);
   revalidatePath(`/b/${slug}/appointments/${id}`);
@@ -98,11 +99,11 @@ async function moveTo(slug: string, id: string, startMs: number, groomerId: stri
 
 export async function rescheduleAppointmentAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const p = s.rescheduleSchema.safeParse(input);
-  if (!p.success) return { fields: fieldErrors(p.error.issues) };
+  if (!p.success) return { fields: await fieldText(p.error.issues) };
   const ctx = await requireBusiness(slug);
   const db = await createSupabaseServerClient();
   const { data: a } = await db.from("appointments").select("location_id").eq("business_id", ctx.business.id).eq("id", p.data.id).maybeSingle();
-  if (!a) return { error: "That appointment isn't available." };
+  if (!a) return { error: await tx("appointmentIsntAvailable") };
   const tz = await zoneFor(db, ctx.business.id, a.location_id, ctx.business.timezone);
   return moveTo(slug, p.data.id, fromLocal(p.data.date, hhmmToMinutes(p.data.time), tz), p.data.groomerId);
 }
@@ -110,18 +111,18 @@ export async function rescheduleAppointmentAction(slug: string, input: unknown):
 /** Drag-and-drop on the calendar. */
 export async function moveAppointmentAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const p = s.moveSchema.safeParse(input);
-  if (!p.success) return { error: "That move isn't valid." };
+  if (!p.success) return { error: await tx("moveIsntValid") };
   return moveTo(slug, p.data.id, Date.parse(p.data.startsAt), p.data.groomerId);
 }
 
 export async function setAppointmentStatusAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const ctx = await requireBusiness(slug);
   const p = s.statusSchema.safeParse(input);
-  if (!p.success) return { error: "That status isn't valid." };
-  if (p.data.status === "cancelled" && !p.data.reason) return { fields: { reason: "Say why it's cancelled" } };
+  if (!p.success) return { error: await tx("statusIsntValid") };
+  if (p.data.status === "cancelled" && !p.data.reason) return { fields: { reason: await tx("sayWhyItsCancelled") } };
   const db = await createSupabaseServerClient();
   const { error } = await db.rpc("set_appointment_status", { p_id: p.data.id, p_status: p.data.status, p_reason: p.data.reason ?? undefined });
-  if (error?.code === "42501") return { error: "You can only update your own appointments." };
+  if (error?.code === "42501") return { error: await tx("onlyUpdateOwnAppointments") };
   if (error) return failed("set appointment status", error.code, ctx.business.id);
   refresh(slug);
   revalidatePath(`/b/${slug}/appointments/${p.data.id}`);
@@ -130,9 +131,9 @@ export async function setAppointmentStatusAction(slug: string, input: unknown): 
 
 export async function updateAppointmentNotesAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const ctx = await requireBusiness(slug);
-  if (!can(ctx.role, "appointments.manage")) return { error: FORBIDDEN };
+  if (!can(ctx.role, "appointments.manage")) return { error: await tx(FORBIDDEN) };
   const p = s.notesSchema.safeParse(input);
-  if (!p.success) return { fields: fieldErrors(p.error.issues) };
+  if (!p.success) return { fields: await fieldText(p.error.issues) };
   const db = await createSupabaseServerClient();
   const { error } = await db.from("appointments").update({ notes: p.data.notes }).eq("business_id", ctx.business.id).eq("id", p.data.id);
   if (error) return failed("update notes", error.code, ctx.business.id);
@@ -156,9 +157,9 @@ async function hoursCtx(slug: string) {
 
 export async function saveLocationHoursAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const ctx = await hoursCtx(slug);
-  if (!ctx) return { error: "Only owners and managers can change opening hours." };
+  if (!ctx) return { error: await tx("hoursManagersOnly") };
   const p = s.locationHoursSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? "Check the hours." };
+  if (!p.success) return { error: await tx(p.error.issues[0]?.message, "checkHours") };
   const db = await createSupabaseServerClient();
   const { error: de } = await db.from("location_hours").delete().eq("business_id", ctx.business.id).eq("location_id", p.data.locationId);
   if (de) return failed("clear location hours", de.code, ctx.business.id);
@@ -172,9 +173,9 @@ export async function saveLocationHoursAction(slug: string, input: unknown): Pro
 
 export async function saveStaffHoursAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const ctx = await hoursCtx(slug);
-  if (!ctx) return { error: "Only owners and managers can change staff hours." };
+  if (!ctx) return { error: await tx("staffHoursManagersOnly") };
   const p = s.staffHoursSchema.safeParse(input);
-  if (!p.success) return { error: p.error.issues[0]?.message ?? "Check the hours." };
+  if (!p.success) return { error: await tx(p.error.issues[0]?.message, "checkHours") };
   const db = await createSupabaseServerClient();
   const { error: de } = await db.from("staff_hours").delete().eq("business_id", ctx.business.id).eq("member_id", p.data.memberId);
   if (de) return failed("clear staff hours", de.code, ctx.business.id);
@@ -188,9 +189,9 @@ export async function saveStaffHoursAction(slug: string, input: unknown): Promis
 
 export async function addTimeOffAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const ctx = await hoursCtx(slug);
-  if (!ctx) return { error: "Only owners and managers can add time off." };
+  if (!ctx) return { error: await tx("addTimeOffManagersOnly") };
   const p = s.timeOffSchema.safeParse(input);
-  if (!p.success) return { fields: fieldErrors(p.error.issues) };
+  if (!p.success) return { fields: await fieldText(p.error.issues) };
   const v = p.data;
   const db = await createSupabaseServerClient();
   const tz = ctx.business.timezone;
@@ -203,7 +204,7 @@ export async function addTimeOffAction(slug: string, input: unknown): Promise<Sc
 
 export async function deleteTimeOffAction(slug: string, id: string): Promise<ScheduleResult> {
   const ctx = await hoursCtx(slug);
-  if (!ctx) return { error: "Only owners and managers can remove time off." };
+  if (!ctx) return { error: await tx("removeTimeOffManagersOnly") };
   const db = await createSupabaseServerClient();
   const { error } = await db.from("staff_time_off").delete().eq("business_id", ctx.business.id).eq("id", id);
   if (error) return failed("delete time off", error.code, ctx.business.id);
@@ -213,9 +214,9 @@ export async function deleteTimeOffAction(slug: string, id: string): Promise<Sch
 
 export async function addClosureAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const ctx = await hoursCtx(slug);
-  if (!ctx) return { error: "Only owners and managers can add closures." };
+  if (!ctx) return { error: await tx("addClosureManagersOnly") };
   const p = s.closureSchema.safeParse(input);
-  if (!p.success) return { fields: fieldErrors(p.error.issues) };
+  if (!p.success) return { fields: await fieldText(p.error.issues) };
   const db = await createSupabaseServerClient();
   const { error } = await db.from("business_closures").insert({ business_id: ctx.business.id, location_id: p.data.locationId, starts_on: p.data.startsOn, ends_on: p.data.endsOn, reason: p.data.reason });
   if (error) return failed("add closure", error.code, ctx.business.id);
@@ -225,7 +226,7 @@ export async function addClosureAction(slug: string, input: unknown): Promise<Sc
 
 export async function deleteClosureAction(slug: string, id: string): Promise<ScheduleResult> {
   const ctx = await hoursCtx(slug);
-  if (!ctx) return { error: "Only owners and managers can remove closures." };
+  if (!ctx) return { error: await tx("removeClosureManagersOnly") };
   const db = await createSupabaseServerClient();
   const { error } = await db.from("business_closures").delete().eq("business_id", ctx.business.id).eq("id", id);
   if (error) return failed("delete closure", error.code, ctx.business.id);
@@ -235,9 +236,9 @@ export async function deleteClosureAction(slug: string, id: string): Promise<Sch
 
 export async function savePolicyAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const ctx = await hoursCtx(slug);
-  if (!ctx) return { error: "Only owners and managers can change online booking." };
+  if (!ctx) return { error: await tx("onlineBookingManagersOnly") };
   const p = s.policySchema.safeParse(input);
-  if (!p.success) return { fields: fieldErrors(p.error.issues) };
+  if (!p.success) return { fields: await fieldText(p.error.issues) };
   const v = p.data;
   const db = await createSupabaseServerClient();
   const { error } = await db.from("booking_policies").upsert({ business_id: ctx.business.id, online_enabled: v.onlineEnabled, min_notice_minutes: v.minNoticeMinutes, max_days_ahead: v.maxDaysAhead, slot_step_minutes: v.slotStepMinutes, cancellation_hours: v.cancellationHours, policy_text: v.policyText });
@@ -249,13 +250,13 @@ export async function savePolicyAction(slug: string, input: unknown): Promise<Sc
 // ---------------------------------------------------------------- waitlist (front desk)
 export async function addWaitlistAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const ctx = await requireBusiness(slug);
-  if (!can(ctx.role, "appointments.manage")) return { error: FORBIDDEN };
+  if (!can(ctx.role, "appointments.manage")) return { error: await tx(FORBIDDEN) };
   const p = s.waitlistSchema.safeParse(input);
-  if (!p.success) return { fields: fieldErrors(p.error.issues) };
+  if (!p.success) return { fields: await fieldText(p.error.issues) };
   const v = p.data;
   const db = await createSupabaseServerClient();
   const { error } = await db.from("waitlist_entries").insert({ business_id: ctx.business.id, customer_id: v.customerId, pet_id: v.petId, service_ids: v.serviceIds, preferred_groomer_id: v.preferredGroomerId, earliest_on: v.earliestOn, latest_on: v.latestOn, notes: v.notes });
-  if (error?.code === "23503") return { fields: { petId: "Choose one of this customer's pets" } };
+  if (error?.code === "23503") return { fields: { petId: await tx("chooseOneCustomersPets") } };
   if (error) return failed("add waitlist", error.code, ctx.business.id);
   revalidatePath(`/b/${slug}/waitlist`);
   return { ok: true };
@@ -263,9 +264,9 @@ export async function addWaitlistAction(slug: string, input: unknown): Promise<S
 
 export async function setWaitlistStatusAction(slug: string, input: unknown): Promise<ScheduleResult> {
   const ctx = await requireBusiness(slug);
-  if (!can(ctx.role, "appointments.manage")) return { error: FORBIDDEN };
+  if (!can(ctx.role, "appointments.manage")) return { error: await tx(FORBIDDEN) };
   const p = s.waitlistStatusSchema.safeParse(input);
-  if (!p.success) return { error: "That status isn't valid." };
+  if (!p.success) return { error: await tx("statusIsntValid") };
   const db = await createSupabaseServerClient();
   const { error } = await db.from("waitlist_entries").update({ status: p.data.status }).eq("business_id", ctx.business.id).eq("id", p.data.id);
   if (error) return failed("update waitlist", error.code, ctx.business.id);

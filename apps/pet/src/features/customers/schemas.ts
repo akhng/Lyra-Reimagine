@@ -3,7 +3,7 @@ import { z } from "zod";
 const optional = (max: number) => z.string().trim().max(max).transform((v) => (v === "" ? null : v));
 
 export const customerSchema = z.object({
-  firstName: z.string().trim().min(1, "Enter a first name").max(80),
+  firstName: z.string().trim().min(1, "firstNameRequired").max(80),
   lastName: optional(80),
   preferredContact: z.enum(["sms", "email", "phone"]),
   preferredGroomerId: z.union([z.literal(""), z.uuid()]).transform((v) => (v === "" ? null : v)),
@@ -13,11 +13,11 @@ export const customerSchema = z.object({
 });
 
 export const contactSchema = z.object({
-  email: z.union([z.literal(""), z.email("Enter a valid email address").max(254)]).transform((v) => (v === "" ? null : v.toLowerCase())),
+  email: z.union([z.literal(""), z.email("validEmailField").max(254)]).transform((v) => (v === "" ? null : v.toLowerCase())),
   mobile: z
     .string()
     .trim()
-    .refine((v) => v === "" || /^\+?[0-9 ]{6,20}$/.test(v), "Enter a phone number using digits and spaces")
+    .refine((v) => v === "" || /^\+?[0-9 ]{6,20}$/.test(v), "enterPhoneNumberUsing")
     .transform((v) => (v === "" ? null : v)),
   addressLine: optional(200),
   suburb: optional(80),
@@ -25,7 +25,7 @@ export const contactSchema = z.object({
   postcode: z
     .string()
     .trim()
-    .refine((v) => v === "" || /^\d{4}$/.test(v), "Postcodes have 4 digits")
+    .refine((v) => v === "" || /^\d{4}$/.test(v), "postcodesHave4Digits")
     .transform((v) => (v === "" ? null : v)),
 });
 

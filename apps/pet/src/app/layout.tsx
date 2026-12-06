@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ServiceWorker } from "@/components/ServiceWorker";
-import { LOCALE_TAGS, isLocale } from "@/i18n/locales";
+import { LOCALE_TAGS, localeFromTag } from "@/i18n/locales";
 import { BRAND_BACKGROUND } from "@/lib/brand";
 import "./globals.css";
 
@@ -30,7 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await headers();
   const locale = await getLocale();
   return (
-    <html lang={isLocale(locale) ? LOCALE_TAGS[locale] : "en-AU"} className={`${nunito.variable} ${baloo.variable}`}>
+    <html lang={LOCALE_TAGS[localeFromTag(locale)]} className={`${nunito.variable} ${baloo.variable}`}>
       <body className="min-h-dvh">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <ServiceWorker />

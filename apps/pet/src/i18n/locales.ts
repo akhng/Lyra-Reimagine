@@ -17,6 +17,11 @@ export const LOCALE_SHORT: Record<Locale, string> = { en: "EN", "zh-Hans": "ф╕нц
 /** The `lang` attribute and the locale used to format dates and numbers. */
 export const LOCALE_TAGS: Record<Locale, string> = { en: "en-AU", "zh-Hans": "zh-Hans-CN", vi: "vi-VN", ja: "ja-JP", ko: "ko-KR" };
 
+/** Our language code for a next-intl locale, which is the full tag (en-AU) so dates and numbers format the Australian way. */
+export function localeFromTag(tag: string): Locale {
+  return LOCALES.find((l) => LOCALE_TAGS[l] === tag || l === tag) ?? DEFAULT_LOCALE;
+}
+
 export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
 }

@@ -4,9 +4,8 @@ import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Badge, Button, Select } from "@lyra/ui";
 import { removeMemberAction, revokeInvitationAction, setMemberRoleAction } from "@/features/team/actions";
-import type { ROLE_LABELS } from "@/features/team/schemas";
+import type { RoleOption } from "@/features/team/schemas";
 
-type RoleOption = keyof typeof ROLE_LABELS;
 type Member = { id: string; name: string; role: RoleOption; you: boolean; editable: boolean };
 type Invite = { id: string; email: string; role: RoleOption; displayName: string | null; expiresLabel: string; expired: boolean; editable: boolean };
 

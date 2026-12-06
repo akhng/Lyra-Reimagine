@@ -1,5 +1,6 @@
 "use client";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { localeFromTag } from "@/i18n/locales";
 import { useState, useTransition } from "react";
 import { Button, FormField, Input, Select, Textarea, cn } from "@lyra/ui";
 import { bookOnlineAction } from "@/features/booking/actions";
@@ -121,7 +122,7 @@ export function BookingFlow({ ctx, nowMs }: { ctx: OnlineContext; nowMs: number 
         {ctx.policy.policyText ? <p className="rounded-[var(--radius-control)] bg-surface-2 px-4 py-3 text-sm whitespace-pre-line">{ctx.policy.policyText}</p> : null}
         <p className="text-sm text-muted">{t("cancelUpTo", { hours: ctx.policy.cancellationHours })}</p>
         {/* Consent to the booking policy and to marketing stays in English, like the app's other terms (ADR 0015). */}
-        {locale === "en" ? null : <p className="text-sm text-muted">{t("consentEnglish")}</p>}
+        {localeFromTag(locale) === "en" ? null : <p className="text-sm text-muted">{t("consentEnglish")}</p>}
         <label lang={LEGAL_LANG} className="flex min-h-11 items-start gap-3 text-sm">
           <input type="checkbox" className="mt-0.5 size-5 accent-[var(--primary)]" checked={d.agree} onChange={(e) => setD({ ...d, agree: e.target.checked })} aria-invalid={err("agree") ? true : undefined} />
           <span>I agree to the booking policy and to {ctx.business.name} using my details to manage this booking.</span>

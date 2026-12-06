@@ -7,11 +7,13 @@ import { notificationHref, renderNotification } from "@/features/notifications/t
 import { MarkAllRead } from "./MarkAllRead";
 
 import { DAY_MONTH } from "@/i18n/dates";
+import { textKit } from "@/i18n/kit";
 
 /** In-app notifications as friendly cards with a mascot; unread ones stand out. */
 export function NotificationList({ items, audience, slug, path, now }: { items: AppNotification[]; audience: "customer" | "staff"; slug?: string; path: string; now: number }) {
   const t = useTranslations("notifications");
   const format = useFormatter();
+  const kit = textKit(useTranslations("ntext"), format);
   const ago = (iso: string) => {
     const m = Math.round((now - Date.parse(iso)) / 60_000);
     if (m < 1) return t("justNow");
@@ -27,7 +29,7 @@ export function NotificationList({ items, audience, slug, path, now }: { items: 
       {unread ? <MarkAllRead audience={audience} path={path} count={unread} /> : null}
       <ul className="flex flex-col gap-2">
         {items.map((n) => {
-          const r = renderNotification(n.kind, n.data);
+          const r = renderNotification(n.kind, n.data, kit);
           return (
             <li key={n.id}>
               <Link href={notificationHref(n.kind, n.data, audience, slug)} className={cn("lift flex items-start gap-3 rounded-[var(--radius-card)] p-4 shadow-[var(--shadow-card)]", n.readAt ? "bg-surface" : "bg-primary-tint")}>

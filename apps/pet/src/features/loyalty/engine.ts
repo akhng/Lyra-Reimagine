@@ -43,21 +43,6 @@ export function groomStreak(dates: string[], intervalWeeks: number | null, today
   return { current: active ? run : 0, best, active };
 }
 
-/** Badge wording for awards the database records. */
-export function awardLabel(key: string, petName?: string): { title: string; body: string } {
-  const pet = petName ?? "Your pet";
-  const grooms = /^grooms_(\d+)$/.exec(key);
-  if (grooms) {
-    const n = Number(grooms[1]);
-    return n === 1 ? { title: "First groom!", body: `${pet} completed their first grooming session.` } : { title: `${n} grooms`, body: `Congratulations! ${pet} has completed ${n} grooming sessions!` };
-  }
-  const business: Record<string, string> = {
-    first_10: "First 10 Grooming Appointments", completed_100: "100 Completed Appointments", happy_pets_50: "50 Happy Pets", loyalty_hero: "Customer Loyalty Hero",
-    online_star: "Online Booking Star", history_keeper: "History Keeper", five_star: "Five-Star Grooming Champion",
-  };
-  return { title: business[key] ?? "Achievement unlocked", body: business[key] ? "Unlocked from your real records." : "" };
-}
-
 /** Points an appointment would earn (mirrors the database rule), for showing rules to customers. */
 export function pointsFor(priceCents: number | null, perAppointment: number, perDollar: number): number {
   return perAppointment + Math.floor(((priceCents ?? 0) / 100) * perDollar);

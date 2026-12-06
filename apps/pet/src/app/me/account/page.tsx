@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { localeFromTag } from "@/i18n/locales";
 import { Card, CardTitle } from "@lyra/ui";
 import { requireUser } from "@lyra/platform/auth/session";
 import { myClosedBusinesses } from "@lyra/platform/tenancy/context";
@@ -48,7 +49,7 @@ export default async function AccountPage() {
         </div>
         {/* What deletion keeps and removes mirrors the Privacy Policy, so it stays in English. */}
         <div className="flex flex-col gap-2">
-          {locale === "en" ? null : <p className="text-sm text-muted">{t("factsEnglish")}</p>}
+          {localeFromTag(locale) === "en" ? null : <p className="text-sm text-muted">{t("factsEnglish")}</p>}
           <div lang={LEGAL_LANG}>
             <DeletionFacts />
           </div>

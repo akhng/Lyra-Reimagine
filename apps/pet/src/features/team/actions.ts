@@ -1,4 +1,5 @@
 "use server";
+import { tx, fieldText } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -8,13 +9,15 @@ import { logger } from "@lyra/platform/logger";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 import { requireBusiness } from "@lyra/platform/tenancy/context";
 import { ROLES, can, canAssignRole } from "@lyra/platform/tenancy/roles";
+import { getLocale } from "next-intl/server";
 import { sendDirectEmail } from "@/features/email/service";
-import { fieldErrors, text, type FormState } from "@/lib/form";
-import { ROLE_LABELS, TEAM_ERRORS, inviteSchema } from "./schemas";
+import { localeFromTag } from "@/i18n/locales";
+import { text, type FormState } from "@/lib/form";
+import { TEAM_ERRORS, inviteSchema } from "./schemas";
 import { INVITE_TOKEN, hashInviteToken, newInviteToken } from "./tokens";
 
 type Result = { ok: true } | { ok: false; error: string };
-const fail = (code: string | undefined, fallback = "We couldn't save that. Please try again."): Result => ({ ok: false, error: (code && TEAM_ERRORS[code]) || fallback });
+const fail = async (code: string | undefined): Promise<Result> => ({ ok: false, error: await tx(code && TEAM_ERRORS[code]) });
 export type InviteState = (FormState & { link?: string; emailed?: boolean; email?: string }) | undefined;
 
 /**
@@ -23,22 +26,22 @@ export type InviteState = (FormState & { link?: string; emailed?: boolean; email
  */
 export async function inviteAction(slug: string, _prev: InviteState, form: FormData): Promise<InviteState> {
   const { business, role, userId } = await requireBusiness(slug);
-  if (!can(role, "team.manage")) return { error: "Only owners and managers can invite people." };
+  if (!can(role, "team.manage")) return { error: await tx("onlyOwnersManagersInvite") };
   const parsed = inviteSchema.safeParse({ email: text(form, "email"), role: text(form, "role"), displayName: text(form, "displayName") || undefined });
-  if (!parsed.success) return { fields: fieldErrors(parsed.error.issues) };
+  if (!parsed.success) return { fields: await fieldText(parsed.error.issues) };
   const v = parsed.data;
-  if (!canAssignRole(role, v.role)) return { fields: { role: TEAM_ERRORS.owner_only ?? "" } };
+  if (!canAssignRole(role, v.role)) return { fields: { role: await tx(TEAM_ERRORS.owner_only) } };
 
   const { token, hash } = newInviteToken();
   const db = await createSupabaseServerClient();
   const { error } = await db.rpc("create_invitation", { p_business: business.id, p_email: v.email, p_role: v.role, p_display_name: v.displayName ?? "", p_token_hash: hash });
   if (error) {
     if (!TEAM_ERRORS[error.message]) logger.warn({ businessId: business.id, code: error.code }, "invitation failed");
-    return { error: TEAM_ERRORS[error.message] ?? "We couldn't send that invitation. Please try again." };
+    return { error: await tx(TEAM_ERRORS[error.message], "weCouldntSendInvitation") };
   }
   const link = `${serverEnv().APP_URL}/invite/${token}`;
   const { data: me } = await db.from("business_members").select("display_name").eq("business_id", business.id).eq("user_id", userId).maybeSingle();
-  const emailed = await sendDirectEmail(v.email, "staff_invitation", { businessName: business.name, roleLabel: ROLE_LABELS[v.role], inviterName: me?.display_name ?? null, inviteUrl: link }, `invite-${hash.slice(0, 32)}`);
+  const emailed = await sendDirectEmail(v.email, "staff_invitation", { businessName: business.name, role: v.role, inviterName: me?.display_name ?? null, inviteUrl: link }, `invite-${hash.slice(0, 32)}`, localeFromTag(await getLocale()));
   logger.info({ businessId: business.id, emailed }, "invitation created");
   revalidatePath(`/b/${slug}/settings/team`);
   return { ok: true, link, emailed, email: v.email };
@@ -78,11 +81,11 @@ export async function removeMemberAction(slug: string, memberId: string): Promis
 /** Joins the business from an invite link. The database checks the signed-in email matches. */
 export async function acceptInvitationAction(token: string, _prev: FormState, _form: FormData): Promise<FormState> {
   await requireUser();
-  if (!INVITE_TOKEN.test(token)) return { error: TEAM_ERRORS.not_found };
+  if (!INVITE_TOKEN.test(token)) return { error: await tx(TEAM_ERRORS.not_found) };
   const { data, error } = await (await createSupabaseServerClient()).rpc("accept_invitation", { p_token_hash: hashInviteToken(token) });
   if (error || typeof data !== "string") {
     if (error && !TEAM_ERRORS[error.message]) logger.warn({ code: error.code }, "invitation accept failed");
-    return { error: (error && TEAM_ERRORS[error.message]) || "We couldn't add you to the team. Please try again." };
+    return { error: await tx(error && TEAM_ERRORS[error.message], "weCouldntAddTeam") };
   }
   redirect(`/b/${data}`);
 }

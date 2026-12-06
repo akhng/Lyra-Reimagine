@@ -2,6 +2,8 @@ import "server-only";
 import { serverEnv } from "@lyra/platform/env";
 import { logger } from "@lyra/platform/logger";
 import { createSupabaseAdminClient } from "@lyra/platform/supabase/admin";
+import { kitFor } from "../../i18n/kit-for";
+import { DEFAULT_LOCALE, isLocale, LOCALE_TAGS, type Locale } from "../../i18n/locales";
 import { fakeEmailProvider } from "./fake";
 import { resendProvider } from "./resend";
 import type { EmailProvider } from "./provider";
@@ -50,9 +52,11 @@ export async function processEmailOutbox(limit = 20): Promise<number> {
     try {
       const { data: u, error: userError } = await admin.auth.admin.getUserById(row.user_id);
       if (userError || !u.user?.email) throw new Error("recipient not found");
-      const meta = (u.user.user_metadata ?? {}) as { full_name?: unknown };
+      const meta = (u.user.user_metadata ?? {}) as { full_name?: unknown; locale?: unknown };
       const firstName = typeof meta.full_name === "string" ? meta.full_name.split(" ")[0] : null;
-      const email = renderEmail(row.kind, (row.data ?? {}) as EmailData, { appUrl: env.APP_URL, firstName });
+      // In the language the recipient last chose (saved on their account, ADR 0015).
+      const locale = isLocale(meta.locale) ? meta.locale : DEFAULT_LOCALE;
+      const email = renderEmail(row.kind, (row.data ?? {}) as EmailData, { appUrl: env.APP_URL, firstName, lang: LOCALE_TAGS[locale] }, await kitFor(locale, "mail"));
       if (!email) {
         await admin.from("email_outbox").update({ status: "skipped", last_error: "no template" }).eq("id", row.id);
         continue;
@@ -74,13 +78,14 @@ export async function processEmailOutbox(limit = 20): Promise<number> {
 /**
  * Sends one email straight away, to an address that may not have an account yet (a staff
  * invitation, ADR 0012). Not queued: the content can include a one-time link that must never be
- * stored. Returns whether it was sent; never throws, never logs the address.
+ * stored. Written in `locale` (the sender's language, since the recipient may have no account yet).
+ * Returns whether it was sent; never throws, never logs the address.
  */
-export async function sendDirectEmail(to: string, kind: string, data: EmailData, idempotencyKey: string): Promise<boolean> {
+export async function sendDirectEmail(to: string, kind: string, data: EmailData, idempotencyKey: string, locale: Locale): Promise<boolean> {
   const provider = emailProvider();
   if (!provider) return false;
   const env = serverEnv();
-  const email = renderEmail(kind, data, { appUrl: env.APP_URL });
+  const email = renderEmail(kind, data, { appUrl: env.APP_URL, lang: LOCALE_TAGS[locale] }, await kitFor(locale, "mail"));
   if (!email) return false;
   try {
     await provider.send({ ...email, from: env.EMAIL_FROM, to, idempotencyKey });

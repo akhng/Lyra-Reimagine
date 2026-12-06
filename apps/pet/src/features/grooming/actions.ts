@@ -1,23 +1,24 @@
 "use server";
+import { tx, fieldText } from "@/lib/errors";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { logger } from "@lyra/platform/logger";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 import { requireBusiness } from "@lyra/platform/tenancy/context";
-import { fieldErrors, type FormState } from "@/lib/form";
+import { type FormState } from "@/lib/form";
 import { groomingRecordSchema, isGroomingPhotoPath } from "./schemas";
 
 /** Step 1: save the grooming record (any staff member). Returns its id so the browser can upload photos under it. */
 export async function createGroomingRecordAction(slug: string, input: Record<string, unknown>): Promise<FormState> {
   const ctx = await requireBusiness(slug);
   const parsed = groomingRecordSchema.safeParse(input);
-  if (!parsed.success) return { fields: fieldErrors(parsed.error.issues) };
+  if (!parsed.success) return { fields: await fieldText(parsed.error.issues) };
   const r = parsed.data;
   const db = await createSupabaseServerClient();
   // Snapshot service names so history stays readable if a service is renamed or retired.
   const { data: services } = r.serviceIds.length ? await db.from("services").select("id, name").eq("business_id", ctx.business.id).in("id", r.serviceIds) : { data: [] };
   const names = new Map((services ?? []).map((s) => [s.id, s.name]));
-  if (names.size !== r.serviceIds.length) return { fields: { serviceIds: "Choose services from your list" } };
+  if (names.size !== r.serviceIds.length) return { fields: { serviceIds: await tx("chooseServicesFromList") } };
   const summary = r.serviceIds.map((id) => names.get(id)).join(", ").slice(0, 300) || null;
   const { data, error } = await db
     .from("grooming_records")
@@ -26,7 +27,7 @@ export async function createGroomingRecordAction(slug: string, input: Record<str
     .single();
   if (error || !data) {
     logger.error({ code: error?.code, business: ctx.business.id }, "create grooming record failed");
-    return { error: "We couldn't save the grooming record. Please try again." };
+    return { error: await tx("weCouldntSaveGrooming") };
   }
   // Recorded from an appointment: link them (Phase 3).
   const appointmentId = typeof input.appointmentId === "string" && z.uuid().safeParse(input.appointmentId).success ? input.appointmentId : null;

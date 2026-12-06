@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { awardLabel, groomStreak, levelFor, pointsFor } from "./engine";
+import { groomStreak, levelFor, pointsFor } from "./engine";
 
 describe("levels", () => {
   it("climbs with lifetime points and shows progress to the next level", () => {
@@ -22,9 +22,6 @@ describe("grooming streaks", () => {
 
 describe("badges and points", () => {
   it("names awards and points like the brief", () => {
-    expect(awardLabel("grooms_5", "Mochi").body).toBe("Congratulations! Mochi has completed 5 grooming sessions!");
-    expect(awardLabel("grooms_1", "Mochi").title).toBe("First groom!");
-    expect(awardLabel("five_star").title).toBe("Five-Star Grooming Champion");
     expect(pointsFor(9500, 10, 1)).toBe(105);
     expect(pointsFor(null, 10, 1)).toBe(10);
   });

@@ -7,7 +7,7 @@ import { safeNextPath } from "@lyra/platform/auth/safe-redirect";
 import { logger } from "@lyra/platform/logger";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
 import { rememberLocale } from "@/features/i18n/cookie";
-import { isLocale } from "@/i18n/locales";
+import { isLocale, localeFromTag } from "@/i18n/locales";
 import { signInMessage, signUpMessage } from "./messages";
 
 export type AuthState = { error?: string; fields?: Record<string, string> } | undefined;
@@ -34,7 +34,7 @@ export async function signUpAction(_prev: AuthState, form: FormData): Promise<Au
     email: parsed.data.email,
     password: parsed.data.password,
     // After confirming, back to where they started (an invite link), else home. The language they signed up in goes with the account.
-    options: { data: { full_name: parsed.data.fullName, intent, locale: await getLocale() }, emailRedirectTo: `${serverEnv().APP_URL}/auth/callback?next=${encodeURIComponent(safeNextPath(String(form.get("next") ?? "")))}` },
+    options: { data: { full_name: parsed.data.fullName, intent, locale: localeFromTag(await getLocale()) }, emailRedirectTo: `${serverEnv().APP_URL}/auth/callback?next=${encodeURIComponent(safeNextPath(String(form.get("next") ?? "")))}` },
   });
   if (error) {
     // Codes and statuses only — never the email address.

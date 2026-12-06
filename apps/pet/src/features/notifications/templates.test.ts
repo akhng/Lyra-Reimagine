@@ -1,5 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { notificationHref, renderNotification } from "./templates";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { TextKit } from "../../i18n/kit";
+import { kitFor } from "../../i18n/kit-for";
+import { notificationHref, renderNotification as render, type NotificationData } from "./templates";
+
+let en: TextKit;
+let ko: TextKit;
+beforeAll(async () => {
+  [en, ko] = await Promise.all([kitFor("en", "ntext"), kitFor("ko", "ntext")]);
+});
+const renderNotification = (kind: string, d: NotificationData) => render(kind, d, en);
 
 describe("notification text", () => {
   const d = { petName: "Biscuit", businessName: "Fluff & Fold", groomerName: "Alex", startsAt: "2026-11-20T23:00:00Z", timezone: "Australia/Melbourne", requestId: "r1", appointmentId: "a1", services: ["Bath"] };
@@ -34,5 +43,14 @@ describe("message notifications", () => {
     expect(renderNotification("message_new", { customerName: "Sarah" }).title).toBe("New message from Sarah");
     expect(notificationHref("message_new", { conversationId: "c1" }, "customer")).toBe("/me/messages/c1");
     expect(notificationHref("message_reported", { conversationId: "c1" }, "staff", "fluff")).toBe("/b/fluff/messages/c1");
+  });
+});
+
+describe("languages (ADR 0015)", () => {
+  it("renders in the reader's language, with dates formatted for it", () => {
+    const d = { petName: "Biscuit", businessName: "Fluff & Fold", startsAt: "2026-11-20T23:00:00Z", timezone: "Australia/Melbourne" };
+    expect(render("grooming_completed", d, ko).title).toBe("멍! Biscuit을(를) 데리러 오세요!");
+    expect(render("appointment_reminder", d, ko).title).toContain("11월 21일");
+    expect(render("invitation_accepted", { memberName: "Sam", role: "receptionist" }, en).body).toBe("They accepted your invitation as front desk.");
   });
 });

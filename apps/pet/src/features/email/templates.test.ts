@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { renderEmail } from "./templates";
+import { beforeAll, describe, expect, it } from "vitest";
+import type { TextKit } from "../../i18n/kit";
+import { kitFor } from "../../i18n/kit-for";
+import { renderEmail as render, type EmailData } from "./templates";
+
+let en: TextKit;
+beforeAll(async () => {
+  en = await kitFor("en", "mail");
+});
+const renderEmail = (kind: string, d: EmailData, o: { appUrl: string; firstName?: string }) => render(kind, d, { lang: "en-AU", ...o }, en);
 
 describe("declined request email", () => {
   const d = { petName: "Biscuit", businessName: "Fluff & Fold", startsAt: "2026-11-20T23:00:00Z", timezone: "Australia/Melbourne", requestId: "r1", services: ["Bath", "Nails"] };
@@ -9,7 +17,9 @@ describe("declined request email", () => {
     const e = renderEmail("request_rejected", d, opts);
     expect(e?.subject).toBe("Fluff & Fold couldn't take Biscuit's grooming request");
     expect(e?.text).toContain("Hi Sam,");
-    expect(e?.text).toContain("Biscuit's request for Bath, Nails on Sat, 21 Nov, 10:00 am");
+    expect(e?.text).toContain("Fluff & Fold has let us know they can't take Biscuit's request.");
+    expect(e?.text).toContain("Services: Bath, Nails");
+    expect(e?.text).toContain("When: Sat, 21 Nov, 10:00 am");
     expect(e?.text).toContain("https://pet.example.test/me/requests/r1");
     expect(e?.html).toContain('href="https://pet.example.test/me/requests/r1"');
   });
@@ -74,7 +84,9 @@ describe("salon closed email", () => {
   it("says the salon closed, what's cancelled, and points to other salons", () => {
     const e = renderEmail("business_closed", d, opts);
     expect(e?.subject).toBe("Paws & Co has closed: Pepper's groom is cancelled");
-    expect(e?.text).toContain("Paws & Co has closed on Lyra Pet, so Pepper's groom on Fri, 11 Dec, 10:00 am (Full groom) is cancelled.");
+    expect(e?.text).toContain("Paws & Co has closed on Lyra Pet, so Pepper's groom is cancelled.");
+    expect(e?.text).toContain("When: Fri, 11 Dec, 10:00 am");
+    expect(e?.text).toContain("Services: Full groom");
     expect(e?.text).toContain("https://lyrapet.test/me/salons");
     expect(e?.text).not.toContain("refunded");
   });
@@ -85,7 +97,7 @@ describe("salon closed email", () => {
 });
 
 describe("staff invitation email", () => {
-  const d = { businessName: "Paws & Co", roleLabel: "Groomer", inviterName: "Olive", inviteUrl: "https://lyrapet.test/invite/abc" };
+  const d = { businessName: "Paws & Co", role: "groomer", inviterName: "Olive", inviteUrl: "https://lyrapet.test/invite/abc" };
   it("says who invited them, to what and as what, and links to the invitation", () => {
     const e = renderEmail("staff_invitation", d, { appUrl: "https://lyrapet.test" });
     expect(e?.subject).toBe("Olive invited you to join Paws & Co on Lyra Pet");
@@ -95,5 +107,17 @@ describe("staff invitation email", () => {
   });
   it("sends nothing without a link", () => {
     expect(renderEmail("staff_invitation", { ...d, inviteUrl: undefined }, { appUrl: "https://lyrapet.test" })).toBeNull();
+  });
+});
+
+describe("languages (ADR 0015)", () => {
+  it("writes the email in the recipient's language and marks it", async () => {
+    const ja = await kitFor("ja", "mail");
+    const e = render("request_confirmed", { petName: "Mochi", businessName: "Paws & Co", startsAt: "2026-12-10T23:00:00Z", timezone: "Australia/Sydney", estimateCents: 9500, paid: true, cancellationHours: 24 }, { appUrl: "https://x.test", firstName: "Aiko", lang: "ja-JP" }, ja);
+    expect(e?.subject).toContain("予約完了！");
+    expect(e?.text).toContain("Aikoさん、こんにちは。");
+    expect(e?.text).toContain("料金: $95.00（アプリで支払い済み）");
+    expect(e?.text).toContain("予約の24 時間前まで");
+    expect(e?.html).toContain('lang="ja-JP"');
   });
 });

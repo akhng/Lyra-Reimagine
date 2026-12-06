@@ -5,11 +5,12 @@ import { z } from "zod";
 import { requireUser } from "@lyra/platform/auth/session";
 import { logger } from "@lyra/platform/logger";
 import { createSupabaseServerClient } from "@lyra/platform/supabase/server";
+import { tx } from "@/lib/errors";
 import { MESSAGE_ERRORS, messageSchema, reportSchema } from "./schemas";
 
 /** Message actions. The database decides who may write, masks contact details and enforces limits. Never log message text. */
 type Result = { ok: true } | { ok: false; error: string };
-const fail = (code: string | undefined, fallback = "Something went wrong. Please try again."): Result => ({ ok: false, error: (code && MESSAGE_ERRORS[code]) || fallback });
+const fail = async (code: string | undefined): Promise<Result> => ({ ok: false, error: await tx(code && MESSAGE_ERRORS[code], "somethingWentWrong") });
 
 export async function startConversationAction(slug: string): Promise<Result> {
   await requireUser();
@@ -22,7 +23,7 @@ export async function startConversationAction(slug: string): Promise<Result> {
 export async function sendMessageAction(input: unknown): Promise<Result> {
   await requireUser();
   const p = messageSchema.safeParse(input);
-  if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? MESSAGE_ERRORS.invalid_message ?? "" };
+  if (!p.success) return { ok: false, error: await tx(p.error.issues[0]?.message ?? MESSAGE_ERRORS.invalid_message) };
   const db = await createSupabaseServerClient();
   const { error } = await db.rpc("send_chat_message", { p_conversation: p.data.conversationId, p_body: p.data.body });
   if (error) {

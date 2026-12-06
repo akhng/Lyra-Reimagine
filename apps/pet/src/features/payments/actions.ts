@@ -1,4 +1,5 @@
 "use server";
+import { tx } from "@/lib/errors";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
@@ -13,9 +14,9 @@ import { paymentsProvider, startCheckout, syncAccount } from "./service";
 /** Payment actions: salons connect Stripe; customers pay. Amounts and fees are set on the server and in the database. */
 export async function connectStripeAction(slug: string): Promise<{ ok: false; error: string } | never> {
   const ctx = await requireBusiness(slug);
-  if (ctx.role !== "owner") return { ok: false, error: "Only the business owner can connect payments." };
+  if (ctx.role !== "owner") return { ok: false, error: await tx("onlyBusinessOwnerConnect") };
   const provider = paymentsProvider();
-  if (!provider) return { ok: false, error: "Payments aren't set up for Lyra Pet yet." };
+  if (!provider) return { ok: false, error: await tx("paymentsArentSetUp") };
   const db = await createSupabaseServerClient();
   const { data: existing } = await db.from("payment_accounts").select("stripe_account_id").eq("business_id", ctx.business.id).maybeSingle();
   const user = await requireUser();
@@ -30,7 +31,7 @@ export async function connectStripeAction(slug: string): Promise<{ ok: false; er
     url = await provider.onboardingLink(account, `${base}?returned=1`, `${base}?refresh=1`);
   } catch (e) {
     logger.warn({ businessId: ctx.business.id, err: e instanceof Error ? e.message.slice(0, 80) : "unknown" }, "stripe connect failed");
-    return { ok: false, error: "We couldn't reach Stripe. Please try again." };
+    return { ok: false, error: await tx("weCouldntReachStripe") };
   }
   redirect(url);
 }

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { cn } from "@lyra/ui";
 import { setLocaleAction } from "@/features/i18n/actions";
-import { isLocale, LOCALE_NAMES, LOCALE_SHORT, LOCALE_TAGS, LOCALES } from "@/i18n/locales";
+import { localeFromTag, LOCALE_NAMES, LOCALE_SHORT, LOCALE_TAGS, LOCALES } from "@/i18n/locales";
 
 /**
  * Language picker (ADR 0015). The real control is a native select laid over
@@ -15,7 +15,7 @@ import { isLocale, LOCALE_NAMES, LOCALE_SHORT, LOCALE_TAGS, LOCALES } from "@/i1
 export function LanguagePicker({ className, compact = false }: { className?: string; compact?: boolean }) {
   const t = useTranslations("language");
   const current = useLocale();
-  const locale = isLocale(current) ? current : "en";
+  const locale = localeFromTag(current);
   const router = useRouter();
   const [pending, start] = useTransition();
   return (

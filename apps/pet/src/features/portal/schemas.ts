@@ -4,7 +4,6 @@ import { z } from "zod";
 export const SPECIES = ["dog", "cat", "other"] as const;
 export const SIZES = ["toy", "small", "medium", "large", "giant"] as const;
 export const PARTS = ["morning", "afternoon", "any"] as const;
-export const PART_LABEL: Record<(typeof PARTS)[number], string> = { morning: "Morning", afternoon: "Afternoon", any: "Any time" };
 // Validation messages below are keys into `portal.errors` (ADR 0015); the action translates them.
 
 const optionalText = (max: number) => z.string().trim().max(max).transform((v) => (v === "" ? null : v));
@@ -58,19 +57,19 @@ export const REQUEST_ERRORS = ["not_found", "not_accepting", "invalid_pet", "inv
 export type RequestError = (typeof REQUEST_ERRORS)[number];
 export const isRequestError = (code: string): code is RequestError => (REQUEST_ERRORS as readonly string[]).includes(code);
 
-/** Request status for people (ADR 0003 statuses, as a pet owner reads them). */
-export const STATUS_TEXT: Record<string, { label: string; tone: "neutral" | "primary" | "success" | "warning" | "danger" | "coral" | "sky" | "butter" }> = {
-  draft: { label: "Waiting for payment", tone: "warning" },
-  submitted: { label: "Submitted", tone: "sky" },
-  awaiting_review: { label: "Awaiting the salon", tone: "butter" },
-  open: { label: "Finding a groomer", tone: "butter" },
-  accepted: { label: "Groomer found", tone: "primary" },
-  confirmed: { label: "Confirmed", tone: "success" },
-  in_progress: { label: "Grooming now", tone: "primary" },
-  completed: { label: "Completed", tone: "success" },
-  cancelled: { label: "Cancelled", tone: "neutral" },
-  rejected: { label: "Not accepted", tone: "danger" },
-  expired: { label: "Expired", tone: "neutral" },
+/** Badge colour for each request status (ADR 0003); the words are translated messages (`portal.status`). */
+export const STATUS_TEXT: Record<string, { tone: "neutral" | "primary" | "success" | "warning" | "danger" | "coral" | "sky" | "butter" }> = {
+  draft: { tone: "warning" },
+  submitted: { tone: "sky" },
+  awaiting_review: { tone: "butter" },
+  open: { tone: "butter" },
+  accepted: { tone: "primary" },
+  confirmed: { tone: "success" },
+  in_progress: { tone: "primary" },
+  completed: { tone: "success" },
+  cancelled: { tone: "neutral" },
+  rejected: { tone: "danger" },
+  expired: { tone: "neutral" },
 };
 
 export const ACTIVE_REQUEST = ["submitted", "awaiting_review", "open", "accepted"];

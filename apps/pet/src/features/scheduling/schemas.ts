@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 /** Scheduling inputs, validated at the server-action boundary. */
-const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 09:30");
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a date");
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "useTimeLike09");
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "chooseDate");
 const optionalText = (max: number) => z.string().trim().max(max).transform((v) => (v === "" ? null : v));
 
 export const STATUSES = ["booked", "confirmed", "checked_in", "in_progress", "completed", "cancelled", "no_show"] as const;
@@ -11,11 +11,11 @@ export type AppointmentStatus = (typeof STATUSES)[number];
 export const GROOMER_STATUSES: readonly AppointmentStatus[] = ["checked_in", "in_progress", "completed", "no_show"];
 
 export const appointmentSchema = z.object({
-  customerId: z.uuid({ message: "Choose a customer" }),
-  petId: z.uuid({ message: "Choose a pet" }),
-  locationId: z.uuid({ message: "Choose a location" }),
-  groomerId: z.uuid({ message: "Choose a groomer" }),
-  serviceIds: z.array(z.uuid()).min(1, "Choose at least one service").max(5).transform((ids) => [...new Set(ids)]),
+  customerId: z.uuid({ message: "chooseCustomer" }),
+  petId: z.uuid({ message: "choosePet" }),
+  locationId: z.uuid({ message: "chooseLocation" }),
+  groomerId: z.uuid({ message: "chooseGroomer" }),
+  serviceIds: z.array(z.uuid()).min(1, "chooseAtLeastOne").max(5).transform((ids) => [...new Set(ids)]),
   date: isoDate,
   time: hhmm,
   notes: optionalText(2000),
@@ -29,16 +29,16 @@ export const moveSchema = z.object({ id: z.uuid(), startsAt: z.iso.datetime({ of
 export const statusSchema = z.object({ id: z.uuid(), status: z.enum(STATUSES), reason: z.string().trim().max(300).optional() });
 export const notesSchema = z.object({ id: z.uuid(), notes: optionalText(2000) });
 
-const dayHours = z.object({ weekday: z.number().int().min(1).max(7), opens: hhmm, closes: hhmm }).refine((h) => h.closes > h.opens, { message: "Closing time must be after opening time" });
+const dayHours = z.object({ weekday: z.number().int().min(1).max(7), opens: hhmm, closes: hhmm }).refine((h) => h.closes > h.opens, { message: "closingTimeMustAfter" });
 export const locationHoursSchema = z.object({ locationId: z.uuid(), hours: z.array(dayHours).max(21) });
-const staffDay = z.object({ weekday: z.number().int().min(1).max(7), locationId: z.uuid(), starts: hhmm, ends: hhmm }).refine((h) => h.ends > h.starts, { message: "Finish time must be after start time" });
+const staffDay = z.object({ weekday: z.number().int().min(1).max(7), locationId: z.uuid(), starts: hhmm, ends: hhmm }).refine((h) => h.ends > h.starts, { message: "finishTimeMustAfter" });
 export const staffHoursSchema = z.object({ memberId: z.uuid(), hours: z.array(staffDay).max(21) });
 export const timeOffSchema = z
-  .object({ memberId: z.uuid({ message: "Choose a team member" }), startDate: isoDate, startTime: hhmm, endDate: isoDate, endTime: hhmm, reason: optionalText(200) })
-  .refine((v) => `${v.endDate}T${v.endTime}` > `${v.startDate}T${v.startTime}`, { message: "The end must be after the start", path: ["endDate"] });
+  .object({ memberId: z.uuid({ message: "chooseTeamMember" }), startDate: isoDate, startTime: hhmm, endDate: isoDate, endTime: hhmm, reason: optionalText(200) })
+  .refine((v) => `${v.endDate}T${v.endTime}` > `${v.startDate}T${v.startTime}`, { message: "endMustAfterStart", path: ["endDate"] });
 export const closureSchema = z
   .object({ locationId: z.union([z.literal(""), z.uuid()]).transform((v) => (v === "" ? null : v)), startsOn: isoDate, endsOn: isoDate, reason: optionalText(120) })
-  .refine((v) => v.endsOn >= v.startsOn, { message: "The last day can't be before the first", path: ["endsOn"] });
+  .refine((v) => v.endsOn >= v.startsOn, { message: "lastDayCantBefore", path: ["endsOn"] });
 export const policySchema = z.object({
   onlineEnabled: z.boolean(),
   minNoticeMinutes: z.coerce.number().int().min(0).max(20160),
@@ -48,10 +48,8 @@ export const policySchema = z.object({
   policyText: optionalText(2000),
 });
 export const waitlistSchema = z
-  .object({ customerId: z.uuid({ message: "Choose a customer" }), petId: z.uuid({ message: "Choose a pet" }), serviceIds: z.array(z.uuid()).max(10).default([]), preferredGroomerId: z.union([z.literal(""), z.uuid()]).transform((v) => (v === "" ? null : v)), earliestOn: isoDate, latestOn: isoDate, notes: optionalText(1000) })
-  .refine((v) => v.latestOn >= v.earliestOn, { message: "The last date can't be before the first", path: ["latestOn"] });
+  .object({ customerId: z.uuid({ message: "chooseCustomer" }), petId: z.uuid({ message: "choosePet" }), serviceIds: z.array(z.uuid()).max(10).default([]), preferredGroomerId: z.union([z.literal(""), z.uuid()]).transform((v) => (v === "" ? null : v)), earliestOn: isoDate, latestOn: isoDate, notes: optionalText(1000) })
+  .refine((v) => v.latestOn >= v.earliestOn, { message: "lastDateCantBefore", path: ["latestOn"] });
 export const waitlistStatusSchema = z.object({ id: z.uuid(), status: z.enum(["waiting", "offered", "booked", "cancelled"]) });
 
 export const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7] as const;
-export const WEEKDAY_LABEL: Record<number, string> = { 1: "Monday", 2: "Tuesday", 3: "Wednesday", 4: "Thursday", 5: "Friday", 6: "Saturday", 7: "Sunday" };
-export const STATUS_LABEL: Record<AppointmentStatus, string> = { booked: "Booked", confirmed: "Confirmed", checked_in: "Checked in", in_progress: "In progress", completed: "Completed", cancelled: "Cancelled", no_show: "No-show" };

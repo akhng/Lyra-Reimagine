@@ -99,6 +99,14 @@ test("salon screens follow the staff member's language, and tax invoices stay in
     await expect(invoice).toBeVisible();
     await expect(invoice.locator("xpath=ancestor-or-self::*[@lang][1]")).toHaveAttribute("lang", "en-AU");
     await noSeriousViolations(page);
+
+    // Messages from the server (validation, errors) are in the staff member's language too.
+    await page.goto(`/b/${slug}/services`);
+    const main = page.getByRole("main");
+    await main.getByLabel("서비스 이름").fill("목욕");
+    await main.getByLabel("기본 가격 (호주 달러, GST 포함)").fill("twenty");
+    await main.getByRole("button", { name: "서비스 추가" }).click();
+    await expect(main.getByText("가격을 달러로 입력하세요 (예: 85, 85.50)")).toBeVisible();
   } finally {
     if (biz) await db.from("businesses").delete().eq("id", biz.id);
     await db.auth.admin.deleteUser(data.user.id);

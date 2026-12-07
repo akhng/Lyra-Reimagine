@@ -356,6 +356,7 @@
     "numberUpTo": "0〜{max}の数字を入力してください。",
     "breedLineUnreadable": "「{line}」を読み取れませんでした。1行に1犬種、「ゴールデン・レトリーバー: 130」のように入力してください。",
     "priceInDollars": "料金をドルで入力してください（例：85、85.50）",
+    "listingNeedsPostcode": "掲載する前に「設定 > 店舗」でサロンの郵便番号を追加してください。飼い主さんがサロンまでの距離を確認できるようになります。",
     "checkField": "この項目を確認してください。"
   },
   "guest": {
@@ -505,6 +506,30 @@
     "callSalon": "そのほかのご用件は {salon}（{phone}）までお電話ください。",
     "seeBooking": "予約を見る",
     "confirmedIntro": "予約の詳細はアプリで確認できます："
+  },
+  "near": {
+    "whereTitle": "どちらにお住まいですか？",
+    "whereBody": "お住まいの地域を教えていただくと、近いサロンから順に表示します。",
+    "label": "地域名または郵便番号",
+    "placeholder": "例：Richmond または 3121",
+    "useLocation": "現在地を使う",
+    "locating": "地域を探しています…",
+    "locateFailed": "地域が見つかりませんでした。入力してください。",
+    "noMatches": "一致する地域がありません。郵便番号でお試しください。",
+    "suggestions": "{count, plural, =0 {候補はありません} other {候補 # 件}}",
+    "suggestionsLabel": "一致する地域",
+    "near": "{place}周辺",
+    "change": "変更",
+    "away": "約 {km} km",
+    "far": "遠いサロン · 約 {km} km",
+    "farTitle": "{salon}は{suburb}から約 {km} km 離れています",
+    "farBody": "{limit} km 以上離れています。送り迎えに行けるかご確認ください。",
+    "confirmTitle": "約 {km} km 離れたサロンを予約しますか？",
+    "confirmBody": "{salon}は{suburb}から約 {km} km、{limit} km 以上離れています。送り迎えに行けるかご確認ください。",
+    "confirmYes": "はい、{salon}を予約します",
+    "confirmNo": "近くのサロンを選ぶ",
+    "farNote": "{salon}はあなたから約 {km} km 離れています。",
+    "credit": "距離はおおよそで、GeoNames の郵便番号データ（CC BY 4.0）を使用しています。"
   },
   "ntext": {
     "yourPet": "ペット",

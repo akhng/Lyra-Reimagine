@@ -60,11 +60,12 @@ export async function myBookings(): Promise<{ requests: MyRequest[]; appointment
   return parsed.data;
 }
 
-const listingSummary = z.object({ slug: z.string(), name: z.string(), headline: z.string().nullable(), suburb: z.string().nullable(), mascot: z.enum(["coco", "mochi", "biscuit", "luna"]), accepting: z.boolean(), fromCents: z.number().nullable(), services: z.number() });
+const listingSummary = z.object({ slug: z.string(), name: z.string(), headline: z.string().nullable(), suburb: z.string().nullable(), locationSuburb: z.string().nullable(), postcode: z.string().nullable(), state: z.string().nullable(), mascot: z.enum(["coco", "mochi", "biscuit", "luna"]), accepting: z.boolean(), fromCents: z.number().nullable(), services: z.number() });
 export type ListingSummary = z.infer<typeof listingSummary>;
 const listingSchema = z.object({
   slug: z.string(), name: z.string(), timezone: z.string(), phone: z.string().nullable(), headline: z.string().nullable(), about: z.string().nullable(), mascot: z.enum(["coco", "mochi", "biscuit", "luna"]), accepting: z.boolean(),
-  locations: z.array(z.object({ id: z.string(), name: z.string(), suburb: z.string().nullable() })),
+  state: z.string().nullable(),
+  locations: z.array(z.object({ id: z.string(), name: z.string(), suburb: z.string().nullable(), locationSuburb: z.string().nullable(), postcode: z.string().nullable(), state: z.string().nullable() })),
   hours: z.array(z.object({ weekday: z.number(), opens: z.string(), closes: z.string() })),
   services: z.array(z.object({ id: z.string(), name: z.string(), description: z.string().nullable(), category: z.string().nullable(), minutes: z.number(), priceCents: z.number(), priceFrom: z.boolean(), sizePrices: z.record(z.string(), z.number()) })),
   policy: z.object({ cancellationHours: z.number(), text: z.string().nullable() }).nullable(),

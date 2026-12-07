@@ -356,6 +356,7 @@
     "numberUpTo": "请输入 0 到 {max} 之间的数字。",
     "breedLineUnreadable": "无法识别“{line}”。请每行一个品种，例如“金毛寻回犬: 130”。",
     "priceInDollars": "请输入价格（澳元），例如 85 或 85.50",
+    "listingNeedsPostcode": "请先在“设置 > 门店”中填写美容店的邮编再发布，这样宠物主人才能看到你离他们有多远。",
     "checkField": "请检查此项。"
   },
   "guest": {
@@ -505,6 +506,30 @@
     "callSalon": "其他问题请致电 {salon}：{phone}。",
     "seeBooking": "查看预约",
     "confirmedIntro": "预约详情请在应用中查看："
+  },
+  "near": {
+    "whereTitle": "你在哪里？",
+    "whereBody": "告诉我们你所在的区，我们会按距离由近到远为你显示附近的美容店。",
+    "label": "区名或邮编",
+    "placeholder": "例如 Richmond 或 3121",
+    "useLocation": "使用我的位置",
+    "locating": "正在查找你所在的区…",
+    "locateFailed": "无法找到你所在的区，请直接输入。",
+    "noMatches": "没有匹配的区，试试邮编。",
+    "suggestions": "{count, plural, =0 {没有建议} other {# 个建议}}",
+    "suggestionsLabel": "匹配的区",
+    "near": "{place} 附近",
+    "change": "更改",
+    "away": "约 {km} 公里",
+    "far": "离你较远 · 约 {km} 公里",
+    "farTitle": "{salon} 距离 {suburb} 约 {km} 公里",
+    "farBody": "距离超过 {limit} 公里。请确认你能方便地送取宠物。",
+    "confirmTitle": "要预约约 {km} 公里外的美容店吗？",
+    "confirmBody": "{salon} 距离 {suburb} 约 {km} 公里，超过 {limit} 公里。请确认你能方便地送取宠物。",
+    "confirmYes": "是的，预约 {salon}",
+    "confirmNo": "选择更近的美容店",
+    "farNote": "{salon} 距离你约 {km} 公里。",
+    "credit": "距离为大致估算，使用 GeoNames 的邮编数据（CC BY 4.0）。"
   },
   "ntext": {
     "yourPet": "你的宠物",

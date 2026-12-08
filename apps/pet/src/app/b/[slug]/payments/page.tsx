@@ -6,7 +6,7 @@ import { requireBusiness } from "@lyra/platform/tenancy/context";
 import { PageHeader } from "@/components/PageHeader";
 import { ConnectStripe } from "@/components/payments/ConnectStripe";
 import { MonthStatement } from "@/components/payments/MonthStatement";
-import { FEE_BPS, FREE_PERIOD_MONTHS, inFreePeriod } from "@/features/payments/fees";
+import { FEE_BPS, FREE_PERIOD_MONTHS, MIN_FEE_CENTS, inFreePeriod } from "@/features/payments/fees";
 import { feeFreeUntil, monthPayments, paymentAccount, platformDetails } from "@/features/payments/queries";
 import { syncAccount } from "@/features/payments/service";
 import { formatAud } from "@/features/services/pricing";
@@ -66,6 +66,7 @@ export default async function PaymentsSettingsPage({ params, searchParams }: { p
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
         <CardDescription>{t("stripeHint")}</CardDescription>
+        {!account?.charges_enabled ? <p className="mt-2 text-sm font-semibold text-ink">{t("marketplaceNeedsStripe")}</p> : null}
         <div className="mt-4">
           {!configured ? (
             <p className="text-sm text-muted">{t("notOn")}</p>
@@ -94,7 +95,7 @@ export default async function PaymentsSettingsPage({ params, searchParams }: { p
             </li>
           ) : null}
           <li>
-            {t(isFree ? "feeAfter" : "fee", { percent: FEE_BPS / 100, fee: formatAud(475), price: formatAud(9500) })}
+            {t(isFree ? "feeAfter" : "fee", { percent: FEE_BPS / 100, min: formatAud(MIN_FEE_CENTS), fee: formatAud(475), price: formatAud(9500) })}
           </li>
           <li>{t("stripeFees")}</li>
           <li>{t("refunds")}</li>

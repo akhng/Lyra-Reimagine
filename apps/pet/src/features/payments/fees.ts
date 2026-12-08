@@ -1,16 +1,23 @@
 /**
- * Lyra Pet's service fee (ADR 0004, ADR 0007): 5% of what the customer pays
- * through the app, GST included, with no fee during a salon's first
+ * Lyra Pet's service fee (ADR 0004, ADR 0007, ADR 0017): 5% of what the
+ * customer pays through the app, GST included, at least MIN_FEE_CENTS but
+ * never more than half the payment, with no fee during a salon's first
  * FREE_PERIOD_MONTHS. The database decides which rate applies
- * (service_fee_bps, fee_free_until) and record_checkout refuses any other;
- * these constants are for the maths and the wording.
+ * (service_fee_bps, fee_free_until), record_checkout refuses any other, and
+ * service_fee_cents computes the stored fee with the same rule as serviceFee.
  */
 export const FEE_BPS = 500;
+export const MIN_FEE_CENTS = 150;
 export const FREE_PERIOD_MONTHS = 3;
 
-/** Service fee in cents at the given rate (the standard rate by default), rounded to the nearest cent. */
+/**
+ * Service fee in cents at the given rate (the standard rate by default): the
+ * percentage rounded to the cent, raised to the minimum, capped at half the
+ * payment so a very cheap booking isn't swallowed by the fee. Nothing at a 0 rate.
+ */
 export function serviceFee(amountCents: number, bps: number = FEE_BPS): number {
-  return Math.round((amountCents * bps) / 10_000);
+  if (bps <= 0 || amountCents <= 0) return 0;
+  return Math.min(Math.max(Math.round((amountCents * bps) / 10_000), MIN_FEE_CENTS), Math.floor(amountCents / 2));
 }
 
 /** Whether a salon is still inside its fee-free period at `nowMs`. */

@@ -1506,7 +1506,7 @@
     "listing": {
       "saved": "매장 페이지를 저장했어요.",
       "listed": "Lyra Pet에 내 매장 노출하기",
-      "listedHint": "보호자가 매장을 찾고, 온라인 예약 가능한 서비스와 가격을 보고, 요청을 보낼 수 있어요.",
+      "listedHint": "보호자가 매장을 찾고, 온라인 예약 가능한 서비스와 가격을 보고, 요청을 보낼 수 있어요. Stripe로 카드 결제를 받을 수 있게 되면 노출돼요.",
       "accepting": "새 예약 요청 받기",
       "acceptingHint": "예약이 꽉 찼을 때 끄면 노출은 유지돼요.",
       "headline": "한 줄 소개",
@@ -1519,7 +1519,10 @@
       "biscuit": "골든 리트리버 비스킷",
       "luna": "회색 고양이 루나",
       "save": "매장 페이지 저장"
-    }
+    },
+    "needsStripe": "Lyra Pet에서는 고객이 예약할 때 결제하기 때문에, 카드 결제를 받을 수 있을 때까지 매장이 보호자에게 보이지 않아요.",
+    "connectStripe": "Stripe 연결",
+    "askOwnerStripe": "사장님에게 Stripe 연결을 요청하세요."
   },
   "shift": {
     "title": "근무 게시판",
@@ -2022,11 +2025,11 @@
     "free": "Lyra Pet은 무료예요. 구독료가 없어요.",
     "freeUntil": "{date}까지 서비스 수수료가 없어요. Lyra Pet 첫 {months}개월은 무료예요.",
     "freeEnded": "첫 {months}개월 무료 기간이 {date}에 끝났어요.",
-    "feeAfter": "이후에는 앱으로 결제한 예약에 {percent}%(GST 포함) 서비스 수수료가 붙어요. 예: {price} 미용에 {fee}.",
-    "fee": "앱으로 결제한 예약에 {percent}%(GST 포함) 서비스 수수료가 붙어요. 예: {price} 미용에 {fee}.",
+    "feeAfter": "이후에는 앱으로 결제한 예약에 {percent}%(GST 포함, 최소 {min}) 서비스 수수료가 붙어요. 예: {price} 미용에 {fee}.",
+    "fee": "앱으로 결제한 예약에 {percent}%(GST 포함, 최소 {min}) 서비스 수수료가 붙어요. 예: {price} 미용에 {fee}.",
     "stripeFees": "Stripe 카드 처리 수수료는 Stripe가 내 Stripe 계정에서 청구해요.",
     "refunds": "요청을 거절하거나 만료되거나 고객이 취소하면 고객에게 전액 환불되고 서비스 수수료도 돌려받아요.",
-    "ownBookings": "직접 잡은 예약이나 매장에서 결제한 예약은 수수료가 없어요.",
+    "ownBookings": "직접 잡은 예약은 수수료가 없어요.",
     "statement": "정산 내역 · {month}",
     "statementMonth": "정산 월",
     "prevMonth": "이전 달",
@@ -2048,7 +2051,8 @@
     "testHeading": "테스트 결제",
     "testBody": "이 페이지는 자동 테스트에서 Stripe를 대신해요. 실제 돈은 오가지 않아요.",
     "paying": "결제하는 중…",
-    "payTest": "결제 (테스트)"
+    "payTest": "결제 (테스트)",
+    "marketplaceNeedsStripe": "카드 결제를 받을 수 있게 되면 보호자가 Lyra Pet에서 매장을 찾고 예약할 수 있어요."
   },
   "closeBiz": {
     "title": "매장 폐업",

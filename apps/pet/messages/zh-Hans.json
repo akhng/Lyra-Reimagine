@@ -1506,7 +1506,7 @@
     "listing": {
       "saved": "展示页已保存。",
       "listed": "在 Lyra Pet 上展示我的店",
-      "listedHint": "宠物主人可以找到你，查看可在线预约的服务和价格，并发送请求。",
+      "listedHint": "宠物主人可以找到你，查看可在线预约的服务和价格，并发送请求。通过 Stripe 开通银行卡收款后，你的店才会展示。",
       "accepting": "接受新的预约请求",
       "acceptingHint": "约满时可关闭，同时保持展示。",
       "headline": "标语",
@@ -1519,7 +1519,10 @@
       "biscuit": "金毛 Biscuit",
       "luna": "灰猫 Luna",
       "save": "保存展示页"
-    }
+    },
+    "needsStripe": "顾客在 Lyra Pet 上预约时就要付款，所以在你开通银行卡收款之前，宠物主人看不到你的店。",
+    "connectStripe": "连接 Stripe",
+    "askOwnerStripe": "请店主连接 Stripe。"
   },
   "shift": {
     "title": "班次看板",
@@ -2022,11 +2025,11 @@
     "free": "使用 Lyra Pet 免费，无需订阅。",
     "freeUntil": "{date} 前不收服务费：你在 Lyra Pet 的前 {months} 个月免费。",
     "freeEnded": "前 {months} 个月的免费期已于 {date} 结束。",
-    "feeAfter": "之后，通过应用付款的预约将收取 {percent}% 的服务费（含 GST），例如 {price} 的美容收取 {fee}。",
-    "fee": "通过应用付款的预约收取 {percent}% 的服务费（含 GST），例如 {price} 的美容收取 {fee}。",
+    "feeAfter": "之后，通过应用付款的预约将收取 {percent}% 的服务费（含 GST，最低 {min}），例如 {price} 的美容收取 {fee}。",
+    "fee": "通过应用付款的预约收取 {percent}% 的服务费（含 GST，最低 {min}），例如 {price} 的美容收取 {fee}。",
     "stripeFees": "Stripe 的刷卡手续费由 Stripe 从你的 Stripe 账户收取。",
     "refunds": "如果你婉拒请求、请求过期或客户取消，客户会获得全额退款，服务费也会退还给你。",
-    "ownBookings": "你自己安排的预约或在店内付款的预约不收费。",
+    "ownBookings": "你自己安排的预约不收费。",
     "statement": "对账单 · {month}",
     "statementMonth": "对账月份",
     "prevMonth": "上个月",
@@ -2048,7 +2051,8 @@
     "testHeading": "测试结账",
     "testBody": "此页面在自动化测试中代替 Stripe，不会产生真实扣款。",
     "paying": "正在付款…",
-    "payTest": "付款（测试）"
+    "payTest": "付款（测试）",
+    "marketplaceNeedsStripe": "开通银行卡收款后，宠物主人才能在 Lyra Pet 上找到并预约你的店。"
   },
   "closeBiz": {
     "title": "关闭店铺",

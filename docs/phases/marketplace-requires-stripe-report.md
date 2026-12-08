@@ -24,10 +24,14 @@ Salons that never connected Stripe got marketplace customers, booking requests a
 - **Messaging is unchanged.** A customer can still message a salon they're already a customer of. Contact details stay masked until a paid booking.
 
 ## Tests
-See the results table in the pull request; summary:
-- `pnpm check` (lint, typecheck, unit incl. new minimum-fee tests, build): pass.
-- `pnpm db:test`: 104/104 pass. New: unlisted without Stripe and requests refused; dropped when payments are switched off and listed again when back on; fee examples; $1.50 recorded on a $20 booking.
-- e2e: see the PR for which viewports were run.
+| Check | Result |
+|---|---|
+| `pnpm check` (lint, typecheck, unit incl. new minimum-fee tests, build) | pass |
+| `pnpm db:test` (new: unlisted without Stripe and requests refused; dropped when payments switch off and listed again when back on; fee examples; $1.50 recorded on a $20 booking) | 104/104 pass |
+| `pnpm test:e2e` tablet (820) and mobile (390) | 72/72 pass |
+| `pnpm test:e2e` desktop (1440) | 36/36: 26 untouched specs passed in the full run; the 9 updated spec files (12 tests) passed on rerun |
+
+New e2e checks: the listing page warns an owner that the salon is hidden until it can take card payments, and the warning goes once Stripe is connected; Manage Payments explains the rule and shows the $1.50 minimum; a marketplace booking goes through the test checkout.
 
 ## Before launch / after merge
 - **Run the migration in production** (Supabase SQL Editor, as with earlier migrations), then `notify pgrst, 'reload schema';`. Salons without Stripe disappear from the marketplace straight away.

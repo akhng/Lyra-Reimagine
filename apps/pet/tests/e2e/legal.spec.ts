@@ -26,7 +26,9 @@ test("the legal pages are public, linked from the landing page and sign-up, and 
   await expect(page).toHaveURL(/\/terms\/business$/);
   await expect(page.getByRole("heading", { level: 1, name: "Business terms" })).toBeVisible();
   await expect(page.getByText("Free for your first 3 months.")).toBeVisible();
-  await expect(page.getByText("5% of the amount paid, including GST")).toBeVisible();
+  await expect(page.getByText("5% of the amount paid, or $1.50 if that is greater, but never more than half of the amount paid")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "11. Disputes between you and us" })).toBeVisible();
+  await expect(page.getByText(/Victorian Small Business Commission/)).toBeVisible();
   await noSeriousViolations(page);
 
   await page.goto("/signup");

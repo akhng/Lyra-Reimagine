@@ -42,9 +42,11 @@ test("a pet owner pays at booking; declining refunds them", async ({ page }, inf
     await expect(page).toHaveURL(new RegExp(`/b/${slug}/payments$`));
     await expect(main.getByRole("heading", { name: "Manage Payments", level: 1 })).toBeVisible();
     await expect(main.getByText("Not connected")).toBeVisible();
+    // Until it can take card payments, the salon isn't on the marketplace (ADR 0017).
+    await expect(main.getByText("Pet owners can find and book your salon on Lyra Pet once you can take card payments.")).toBeVisible();
     // A salon that has just joined pays no service fee for its first 3 months.
     await expect(main.getByText(/No service fee until .+: your first 3 months on Lyra Pet are free\./)).toBeVisible();
-    await expect(main.getByText(/After that, a service fee of 5% \(GST included\)/)).toBeVisible();
+    await expect(main.getByText(/After that, a service fee of 5% \(GST included, at least \$1\.50\)/)).toBeVisible();
     await noSeriousViolations(page);
     // The rest of this test is an established salon (joined 4 months ago): the standard 5% applies.
     const joined = new Date();
@@ -52,7 +54,7 @@ test("a pet owner pays at booking; declining refunds them", async ({ page }, inf
     await db.from("businesses").update({ created_at: joined.toISOString() }).eq("id", biz);
     await page.reload();
     await expect(main.getByText(/Your first 3 months free ended on/)).toBeVisible();
-    await expect(main.getByText(/A service fee of 5% \(GST included\)/)).toBeVisible();
+    await expect(main.getByText(/A service fee of 5% \(GST included, at least \$1\.50\)/)).toBeVisible();
     await main.getByRole("button", { name: "Connect Stripe" }).click();
     await expect(main.getByText("Taking payments")).toBeVisible();
     await page.context().clearCookies();

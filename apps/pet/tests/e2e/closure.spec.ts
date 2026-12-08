@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { admin, noSeriousViolations, signIn, uniqueEmail, uniqueSlug } from "./helpers";
+import { admin, enablePayments, noSeriousViolations, payRequest, signIn, uniqueEmail, uniqueSlug } from "./helpers";
 
 /** Business closure (ADR 0011): the owner closes from Settings; customers are told; the records stay with the owner. */
 const PASSWORD = "a-strong-passphrase-42";
@@ -26,12 +26,14 @@ test("an owner closes their business and keeps its records", async ({ page }, in
     const service = (await db.from("services").insert({ business_id: bizId, name: "Full groom", duration_minutes: 60, base_price_cents: 9000, bookable_online: true }).select("id").single()).data?.id ?? "";
     await db.from("booking_policies").insert({ business_id: bizId });
     await db.from("marketplace_profiles").insert({ business_id: bizId, listed: true });
+    await enablePayments(bizId);
     // A customer's request through Lyra Pet, and a phone booking the salon made itself.
     const cdb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "", { auth: { persistSession: false } });
     await cdb.auth.signInWithPassword({ email: customer.email, password: PASSWORD });
     const ownerPet = (await cdb.from("owner_pets").insert({ user_id: customer.id, name: "Pepper", species: "dog" }).select("id").single()).data?.id ?? "";
     const submitted = await cdb.rpc("submit_booking_request", { p_slug: slug, p_owner_pet: ownerPet, p_service_ids: [service], p_preferred_start: new Date(Date.now() + 5 * 86_400_000).toISOString(), p_windows: [], p_notes: "" });
     expect(submitted.error).toBeNull();
+    await payRequest(submitted.data as string);
     const walkIn = (await db.from("customers").insert({ business_id: bizId, first_name: "Wendy", last_name: "Walker" }).select("id").single()).data?.id ?? "";
     await db.from("customer_contacts").insert({ customer_id: walkIn, business_id: bizId, mobile: "0400 000 111" });
     const rex = (await db.from("pets").insert({ business_id: bizId, customer_id: walkIn, name: "Rex", species: "dog" }).select("id").single()).data?.id ?? "";

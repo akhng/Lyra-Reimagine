@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { admin, noSeriousViolations, signIn, uniqueEmail, uniqueSlug } from "./helpers";
+import { admin, enablePayments, noSeriousViolations, payRequest, signIn, uniqueEmail, uniqueSlug } from "./helpers";
 
 /**
  * Transformation R5, the whole loop across roles: the owner sets loyalty
@@ -39,12 +39,18 @@ async function setup(project: string) {
   await db.from("booking_policies").insert({ business_id: biz.id, allocation_mode: "open" });
   const service = (await db.from("services").insert({ business_id: biz.id, name: "Full groom", duration_minutes: 60, base_price_cents: 9500, bookable_online: true }).select("id").single()).data;
   await db.from("marketplace_profiles").insert({ business_id: biz.id, listed: true });
+  await enablePayments(biz.id);
   const samDb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "", { auth: { persistSession: false } });
   await samDb.auth.signInWithPassword({ email: sam.email, password: PASSWORD });
   const pet = (await samDb.from("owner_pets").insert({ user_id: sam.id, name: "Mochi", species: "cat", breed: "Persian", size: "small" }).select("id").single()).data;
   return {
     slug, businessId: biz.id, owner, alex, sam,
-    request: () => samDb.rpc("submit_booking_request", { p_slug: slug, p_owner_pet: pet?.id ?? "", p_service_ids: [service?.id ?? ""], p_preferred_start: melbourne(1, "09:00"), p_windows: [], p_notes: "" }),
+    // Sends a request and pays for it, as every marketplace booking is paid (ADR 0017).
+    request: async () => {
+      const r = await samDb.rpc("submit_booking_request", { p_slug: slug, p_owner_pet: pet?.id ?? "", p_service_ids: [service?.id ?? ""], p_preferred_start: melbourne(1, "09:00"), p_windows: [], p_notes: "" });
+      if (!r.error) await payRequest(r.data as string);
+      return r;
+    },
     cleanup: async () => {
       await db.from("businesses").delete().eq("id", biz.id);
       for (const u of [owner, alex, sam]) await db.auth.admin.deleteUser(u.id);

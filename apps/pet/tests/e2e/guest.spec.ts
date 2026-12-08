@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { admin, emailLink, noSeriousViolations, uniqueEmail, uniqueSlug } from "./helpers";
+import { admin, emailLink, enablePayments, noSeriousViolations, uniqueEmail, uniqueSlug } from "./helpers";
 
 /**
  * Guest mode (ADR 0014): a signed-out visitor can look around the pet owner
@@ -22,6 +22,7 @@ async function listedSalon(project: string) {
   await db.from("locations").insert({ business_id: biz.id, name: "Studio", timezone: TZ, suburb: "Carlton" });
   await db.from("services").insert({ business_id: biz.id, name: "Full groom", duration_minutes: 90, buffer_minutes: 15, base_price_cents: 9500, bookable_online: true });
   await db.from("marketplace_profiles").insert({ business_id: biz.id, listed: true, accepting_requests: true });
+  await enablePayments(biz.id);
   return { slug, name, cleanup: async () => { await db.from("businesses").delete().eq("id", biz.id); await db.auth.admin.deleteUser(ownerId); } };
 }
 

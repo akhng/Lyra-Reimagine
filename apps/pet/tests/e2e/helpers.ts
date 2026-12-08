@@ -46,3 +46,25 @@ export async function navigate(page: Page, name: string) {
   if (await menu.isVisible()) await menu.click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true }).click();
 }
+
+/**
+ * Marketplace bookings are paid through Stripe (ADR 0017): gives a business a test
+ * payment account that takes cards (the e2e server uses the fake payments provider).
+ */
+export async function enablePayments(businessId: string) {
+  const { error } = await admin().rpc("sync_payment_account", { p_business: businessId, p_account: `acct_test${businessId.replaceAll("-", "").slice(0, 16)}`, p_charges: true, p_payouts: true, p_details: true });
+  if (error) throw new Error(`enablePayments failed: ${error.message}`);
+}
+
+/** Pays a draft request as Stripe would (test only), which sends it to the salon. */
+export async function payRequest(requestId: string) {
+  const db = admin();
+  const { data: r } = await db.from("booking_requests").select("business_id, customer_id, estimate_cents").eq("id", requestId).single();
+  const { data: a } = await db.from("payment_accounts").select("stripe_account_id").eq("business_id", r?.business_id ?? "").single();
+  if (!r || !a) throw new Error("payRequest: request or payment account missing");
+  const session = `cs_test_${requestId.replaceAll("-", "")}`;
+  const ins = await db.from("payments").insert({ business_id: r.business_id, request_id: requestId, customer_id: r.customer_id, amount_cents: r.estimate_cents ?? 0, fee_cents: 0, stripe_account_id: a.stripe_account_id, stripe_checkout_session_id: session });
+  if (ins.error) throw new Error(`payRequest insert failed: ${ins.error.message}`);
+  const paid = await db.rpc("mark_payment_paid", { p_session: session, p_intent: `pi_test_${requestId.slice(0, 8)}` });
+  if (paid.error) throw new Error(`payRequest failed: ${paid.error.message}`);
+}

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { admin, noSeriousViolations, signIn, uniqueEmail, uniqueSlug } from "./helpers";
+import { admin, enablePayments, noSeriousViolations, payRequest, signIn, uniqueEmail, uniqueSlug } from "./helpers";
 
 /**
  * Transformation R4 across three roles: the owner opens requests to groomers;
@@ -43,11 +43,17 @@ async function setup(project: string) {
   await db.from("booking_policies").insert({ business_id: biz.id });
   const service = (await db.from("services").insert({ business_id: biz.id, name: "Bath and blow dry", duration_minutes: 60, base_price_cents: 6500, bookable_online: true }).select("id").single()).data;
   await db.from("marketplace_profiles").insert({ business_id: biz.id, listed: true });
+  await enablePayments(biz.id);
   // The pet owner's request, made with their own session (the booking journey is covered by the R3 test).
   const sam = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "", process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "", { auth: { persistSession: false } });
   await sam.auth.signInWithPassword({ email: petOwner.email, password: PASSWORD });
   const pet = (await sam.from("owner_pets").insert({ user_id: petOwner.id, name: "Biscuit", species: "dog", breed: "Golden Retriever", size: "large" }).select("id").single()).data;
-  const submit = () => sam.rpc("submit_booking_request", { p_slug: slug, p_owner_pet: pet?.id ?? "", p_service_ids: [service?.id ?? ""], p_preferred_start: melbourneTomorrow("11:00"), p_windows: [], p_notes: "Loves belly rubs" });
+  // Sends the request and pays for it, as every marketplace booking is paid (ADR 0017).
+  const submit = async () => {
+    const r = await sam.rpc("submit_booking_request", { p_slug: slug, p_owner_pet: pet?.id ?? "", p_service_ids: [service?.id ?? ""], p_preferred_start: melbourneTomorrow("11:00"), p_windows: [], p_notes: "Loves belly rubs" });
+    if (!r.error) await payRequest(r.data as string);
+    return r;
+  };
   return {
     slug, businessId: biz.id, owner, alex, bea, petOwner, submit,
     cleanup: async () => {

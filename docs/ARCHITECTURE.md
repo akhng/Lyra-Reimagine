@@ -89,9 +89,9 @@ Photos live in the private Storage bucket `media` (8 MB, JPEG/PNG/WebP). Paths s
 - **Reviews:** one per completed appointment by its customer (`submit_review`), owner/manager replies (`reply_review`), staff read via RLS.
 - **Screens:** pet owners get Rewards (balance, level, progress, rewards, history, badges), streak and badge chips on pet cards, a celebration and review form on completed requests. Staff get Settings → Loyalty & rewards, a points panel with Redeem on the customer page, Reviews with replies, dashboard tiles for reviews and loyalty, achievements with unlock dates, and a colour-coded calendar month view.
 
-## Payments (ADR 0004)
+## Payments (ADR 0004, ADR 0017)
 
-Salons connect their own Stripe account (Connect, direct charges). When a listed salon takes online payments, a customer's request is a `draft` until Stripe Checkout succeeds; then it's routed as usual. Lyra Pet's service fee is 5% (GST included), taken as Stripe's application fee, with no fee for a salon's first 3 months after its business is created (ADR 0007: `fee_free_until` / `service_fee_bps` decide the rate in the database); the salon pays Stripe's processing fees. Declined, expired and cancelled paid requests are refunded in full, with the fee returned.
+Salons connect their own Stripe account (Connect, direct charges). Only salons that can take card payments (`payments_enabled`) are on the marketplace and accept customer requests (ADR 0017); a customer's request is a `draft` until Stripe Checkout succeeds, then it's routed as usual. Lyra Pet's service fee is 5% (GST included) with a $1.50 minimum, never more than half the payment (`service_fee_cents`, mirrored by `serviceFee`), taken as Stripe's application fee, with no fee for a salon's first 3 months after its business is created (ADR 0007: `fee_free_until` / `service_fee_bps` decide the rate in the database); the salon pays Stripe's processing fees. Declined, expired and cancelled paid requests are refunded in full, with the fee returned.
 
 - `features/payments/`
   - `provider.ts`: the interface.

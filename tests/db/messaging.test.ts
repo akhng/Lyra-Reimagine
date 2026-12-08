@@ -97,6 +97,8 @@ describe("who can read and write", () => {
     const pet = (await pat.from("owner_pets").insert({ user_id: patId, name: "Pip", species: "dog" }).select("id").single()).data?.id ?? "";
     const start = new Date(Date.now() + 6 * 86_400_000);
     start.setUTCHours(0, 0, 0, 0);
+    // Marketplace requests need Stripe (ADR 0017); the request stays unpaid (a draft) until below.
+    await admin.rpc("sync_payment_account", { p_business: PAWS, p_account: "acct_testchat", p_charges: true, p_payouts: true, p_details: true });
     const req = await pat.rpc("submit_booking_request", { p_slug: "paws-test", p_owner_pet: pet, p_service_ids: [service], p_preferred_start: start.toISOString(), p_windows: [], p_notes: null } as never);
     expect(req.error).toBeNull();
     await admin.from("booking_requests").update({ status: "open", assigned_groomer_id: groomerMember }).eq("id", req.data as unknown as string);
@@ -107,7 +109,6 @@ describe("who can read and write", () => {
 
     // Paid through the app: numbers are no longer hidden.
     const customer = (await admin.from("booking_requests").select("customer_id").eq("id", req.data as unknown as string).single()).data?.customer_id ?? "";
-    await admin.rpc("sync_payment_account", { p_business: PAWS, p_account: "acct_testchat", p_charges: true, p_payouts: true, p_details: true });
     await admin.from("payments").insert({ business_id: PAWS, request_id: req.data as unknown as string, customer_id: customer, amount_cents: 8000, fee_cents: 400, stripe_account_id: "acct_testchat", stripe_checkout_session_id: "cs_test_chat", status: "paid" });
     await pat.rpc("send_chat_message", { p_conversation: conv, p_body: "My number is 0412 345 678" });
     expect((await messages(olivia, conv)).at(-1)).toMatchObject({ body: "My number is 0412 345 678", masked: false });

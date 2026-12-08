@@ -16,7 +16,7 @@ import { marketplaceProfile, requestsForBusiness } from "@/features/requests/que
 import { minutesToHhmm, toLocal } from "@/features/scheduling/time";
 import { formatAud } from "@/features/services/pricing";
 import { listTeam } from "@/features/team/queries";
-import { requestPayments } from "@/features/payments/queries";
+import { requestPayments, takesCardPayments } from "@/features/payments/queries";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("req"))("title") };
@@ -27,7 +27,7 @@ export default async function Requests({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const { business, role } = await requireBusiness(slug);
   const tz = business.timezone;
-  const [everything, team, listing, allocation] = await Promise.all([requestsForBusiness(business.id), listTeam(business.id), marketplaceProfile(business.id), allocationSettings(business.id)]);
+  const [everything, team, listing, allocation, cards] = await Promise.all([requestsForBusiness(business.id), listTeam(business.id), marketplaceProfile(business.id), allocationSettings(business.id), takesCardPayments(business.id)]);
   // Unpaid drafts aren't the salon's business until the customer pays.
   const all = everything.filter((r) => r.status !== "draft");
   const paid = await requestPayments(all.map((r) => r.id));
@@ -46,6 +46,8 @@ export default async function Requests({ params }: { params: Promise<{ slug: str
       <PageHeader title={t("heading")} description={t("intro", { mode: mode ? t(`modeShort.${mode}`) : allocation.mode })} actions={can(role, "business.edit") ? <Link href={`/b/${slug}/settings/listing`} className={buttonVariants({ variant: "secondary" })}>{t("listingSettings")}</Link> : null} />
       {!listing?.listed ? (
         <p className="rounded-[var(--radius-card)] bg-butter-tint p-4 text-sm font-semibold text-ink">{t("notListed")} {can(role, "business.edit") ? <Link href={`/b/${slug}/settings/listing`} className="underline">{t("turnOn")}</Link> : t("askOwner")}</p>
+      ) : !cards ? (
+        <p className="rounded-[var(--radius-card)] bg-butter-tint p-4 text-sm font-semibold text-ink">{t("needsStripe")} {role === "owner" ? <Link href={`/b/${slug}/payments`} className="underline">{t("connectStripe")}</Link> : t("askOwnerStripe")}</p>
       ) : null}
       <section aria-labelledby="waiting" className="flex flex-col gap-3">
         <h2 id="waiting" className="font-display text-2xl font-semibold text-ink">{t("waiting")} {waiting.length ? <span className="text-muted">({waiting.length})</span> : null}</h2>

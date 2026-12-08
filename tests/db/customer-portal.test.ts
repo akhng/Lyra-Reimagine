@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../packages/platform/src/database";
-import { NEAT, NED, OLIVIA, PAWS, adminClient, anonClient, newUser, signedIn } from "./helpers";
+import { NEAT, NED, OLIVIA, PAWS, adminClient, anonClient, disablePayments, enablePayments, newUser, payRequest, signedIn } from "./helpers";
 
 /**
  * Transformation R3: customer accounts, owner pets, marketplace listings and
@@ -35,11 +35,15 @@ function melbourne(days: number, hhmm: string): string {
 }
 const localDay = (days: number) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(Date.now() + days * 86_400_000));
 
+/** Sends a request and pays for it, as every marketplace booking is paid at booking (ADR 0017). */
 async function submit(db: Db, over: Partial<{ p_slug: string; p_owner_pet: string; p_service_ids: string[]; p_preferred_start: string | null; p_windows: unknown; p_notes: string }> = {}) {
-  return db.rpc("submit_booking_request", { p_slug: "paws-test", p_owner_pet: mochi, p_service_ids: [serviceId], p_preferred_start: melbourne(8, "10:00"), p_windows: [], p_notes: "Nervous with dryers", ...over } as never);
+  const r = await db.rpc("submit_booking_request", { p_slug: "paws-test", p_owner_pet: mochi, p_service_ids: [serviceId], p_preferred_start: melbourne(8, "10:00"), p_windows: [], p_notes: "Nervous with dryers", ...over } as never);
+  if (!r.error) await payRequest(r.data as unknown as string);
+  return r;
 }
 
 beforeAll(async () => {
+  await enablePayments(PAWS);
   olivia = await signedIn(OLIVIA);
   ned = await signedIn(NED);
   ownerMember = (await admin.from("business_members").select("id").eq("business_id", PAWS).eq("user_id", OLIVIA.id).single()).data?.id ?? "";
@@ -62,6 +66,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await disablePayments(PAWS);
   await admin.from("booking_requests").delete().eq("business_id", PAWS);
   await admin.from("appointments").delete().eq("business_id", PAWS).eq("source", "online").like("customer_notes", "R3%");
   await admin.from("marketplace_profiles").delete().eq("business_id", PAWS);
@@ -111,7 +116,7 @@ describe("booking requests", () => {
     const pet = (await olivia.from("pets").select("name, owner_pet_id, owner_notes").eq("id", req?.pet_id ?? "").single()).data;
     expect(pet).toMatchObject({ name: "Mochi", owner_pet_id: mochi });
     expect(pet?.owner_notes).toContain("Hates the dryer on high");
-    expect((await sarah.from("booking_request_events").select("to_status").eq("request_id", requestId)).data?.map((e) => e.to_status)).toEqual(["submitted", "awaiting_review"]);
+    expect((await sarah.from("booking_request_events").select("to_status").eq("request_id", requestId)).data?.map((e) => e.to_status)).toEqual(["draft", "submitted", "awaiting_review"]);
   });
 
   it("keeps requests inside their business and away from other customers", async () => {

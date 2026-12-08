@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { admin, noSeriousViolations, signIn, uniqueEmail, uniqueSlug } from "./helpers";
+import { admin, enablePayments, noSeriousViolations, signIn, uniqueEmail, uniqueSlug } from "./helpers";
 
 /**
  * Private messages (ADR 0005): a pet owner messages a salon before booking;
@@ -34,6 +34,7 @@ test("a pet owner and a salon chat privately before a booking", async ({ page },
     ]);
     await db.from("locations").insert({ business_id: biz, name: "Studio", timezone: TZ, suburb: "Brunswick" });
     await db.from("marketplace_profiles").upsert({ business_id: biz, listed: true, headline: "Happy to chat" });
+    await enablePayments(biz);
 
     // The pet owner messages the salon from its page, with no booking.
     await signIn(page, customerEmail, PASSWORD);
@@ -101,6 +102,7 @@ test("new messages appear live, without reloading", async ({ page, browser }, in
   try {
     await db.from("business_members").insert({ business_id: biz, user_id: owner, role: "owner", display_name: "Olive" });
     await db.from("marketplace_profiles").upsert({ business_id: biz, listed: true });
+    await enablePayments(biz);
     // The customer opens the conversation and says hello.
     const customerPage = await other.newPage();
     await signIn(customerPage, customerEmail, PASSWORD);

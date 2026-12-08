@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { admin, noSeriousViolations, signIn, uniqueEmail, uniqueSlug } from "./helpers";
+import { admin, enablePayments, noSeriousViolations, signIn, uniqueEmail, uniqueSlug } from "./helpers";
 
 /**
  * Salons near you (ADR 0016): pet owners choose a suburb, salons show how far
@@ -20,6 +20,7 @@ async function salon(project: string, tag: string, suburb: string, postcode: str
   await db.from("locations").insert({ business_id: biz.id, name: "Studio", timezone: TZ, suburb, state: "VIC", postcode });
   await db.from("services").insert({ business_id: biz.id, name: "Full groom", duration_minutes: 90, buffer_minutes: 15, base_price_cents: 9500, bookable_online: true });
   await db.from("marketplace_profiles").insert({ business_id: biz.id, listed: true, accepting_requests: true });
+  await enablePayments(biz.id);
   return { name, slug: biz.slug, cleanup: async () => { await db.from("businesses").delete().eq("id", biz.id); await db.auth.admin.deleteUser(ownerId); } };
 }
 

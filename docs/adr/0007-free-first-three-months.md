@@ -1,6 +1,6 @@
 # ADR 0007: No service fee for a salon's first 3 months
 
-- Status: accepted
+- Status: accepted; amended by ADR 0017 (minimum fee of $1.50 after the free period)
 - Date: 2026-12-03
 - Amends: ADR 0004
 - Decision owner: product owner ("$0 fee for first 3 months, then 5% going forward")

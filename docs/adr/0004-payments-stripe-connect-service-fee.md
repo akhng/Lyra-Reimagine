@@ -1,6 +1,6 @@
 # ADR 0004: Payments through Stripe Connect with a 5% service fee
 
-- Status: accepted; amended by ADR 0007 (no service fee for a salon's first 3 months)
+- Status: accepted; amended by ADR 0007 (no service fee for a salon's first 3 months) and ADR 0017 (marketplace requires Stripe; minimum fee)
 - Date: 2026-11-16
 - Decision owner: product owner (chose "Option A, 5% including GST, salon pays Stripe fees, payment in full at booking")
 

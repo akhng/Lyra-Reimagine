@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
-import { admin, noSeriousViolations, signIn, uniqueEmail, uniqueSlug } from "./helpers";
+import { admin, enablePayments, noSeriousViolations, payRequest, signIn, uniqueEmail, uniqueSlug } from "./helpers";
 
 /**
  * A salon declines a request while the pet owner has their home page open:
@@ -40,6 +40,7 @@ test("a declined request shows up live on the pet owner's home and by email", as
     await db.from("location_hours").insert([1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ business_id: biz, location_id: location, weekday, opens: "08:00", closes: "18:00" })));
     const service = (await db.from("services").insert({ business_id: biz, name: "Full groom", duration_minutes: 60, base_price_cents: 9000, bookable_online: true }).select("id").single()).data?.id ?? "";
     await db.from("marketplace_profiles").upsert({ business_id: biz, listed: true });
+    await enablePayments(biz);
     const pet = (await db.from("owner_pets").insert({ user_id: customer, name: "Pippin", species: "dog", size: "small" }).select("id").single()).data?.id ?? "";
 
     // The pet owner sends a request (as themselves, through the same database function the app uses).
@@ -48,6 +49,7 @@ test("a declined request shows up live on the pet owner's home and by email", as
     const sent = await asCustomer.rpc("submit_booking_request", { p_slug: slug, p_owner_pet: pet, p_service_ids: [service], p_preferred_start: null, p_windows: [{ date: localDate(3), part: "morning" }], p_notes: null });
     expect(sent.error).toBeNull();
     const requestId = sent.data as string;
+    await payRequest(requestId);
 
     // The pet owner is on their home page, subscribed to live updates.
     await signIn(page, customerEmail, PASSWORD);

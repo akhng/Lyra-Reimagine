@@ -17,10 +17,10 @@ export function BusinessTerms({ details, governingState }: { details: LegalDetai
 
       <h2>3. Online payments</h2>
       <p>
-        3.1 <strong>Stripe.</strong> To take payments through Lyra Pet, you must open and keep a Stripe account through our Stripe Connect onboarding and accept Stripe&apos;s terms (the <a href="https://stripe.com/au/legal/connect-account" rel="noopener noreferrer">Stripe Connected Account Agreement</a>). Stripe, not Lyra Pet, processes payments and pays out to your bank account.
+        3.1 <strong>Stripe.</strong> To take payments through Lyra Pet, you must open and keep a Stripe account through our Stripe Connect onboarding and accept Stripe&apos;s terms (the <a href="https://stripe.com/au/legal/connect-account" rel="noopener noreferrer">Stripe Connected Account Agreement</a>). Stripe, not Lyra Pet, processes payments and pays out to your bank account. Your salon is shown on the Lyra Pet marketplace, and Customers can send you requests, only while your Stripe account can take card payments. Without Stripe you can still use Lyra Pet, free, for appointments you create yourself.
       </p>
       <p>3.2 <strong>Merchant of record.</strong> Payments are made to your Stripe account in your business name. You are the seller and the merchant of record. You are responsible for your prices, the tax invoice or receipt you give the Customer, and for GST on your services.</p>
-      <p>3.3 <strong>Payment in full at booking.</strong> If you take online payments, Customers pay the full estimated price shown on your listing when they send a request. The request reaches you only after payment succeeds.</p>
+      <p>3.3 <strong>Payment in full at booking.</strong> Customers pay the full estimated price shown on your listing when they send a request. The request reaches you only after payment succeeds.</p>
       <p>3.4 <strong>Price changes.</strong> If the final price at the appointment differs from the amount paid (for example, extra time for a matted coat), you settle the difference with the Customer directly. Lyra Pet&apos;s fee is not charged on amounts settled outside the app.</p>
       <p>3.5 <strong>Stripe&apos;s fees.</strong> Stripe charges its card processing fees to your Stripe account. These are separate from Lyra Pet&apos;s service fee.</p>
 
@@ -29,7 +29,7 @@ export function BusinessTerms({ details, governingState }: { details: LegalDetai
         4.1 <strong>Free for your first 3 months.</strong> There is no service fee on bookings paid through Lyra Pet during the first 3 months after you create your business account (the &ldquo;Introductory Period&rdquo;). It ends 3 calendar months after the date your business account was created; Manage Payments shows the date. The fee for a booking depends on when the Customer pays: payments made during the Introductory Period carry no fee, even if the appointment is later. Each business gets one Introductory Period: a new account opened for the same business doesn&apos;t start another.
       </p>
       <p>
-        4.2 <strong>After the Introductory Period,</strong> for each booking a Customer pays through Lyra Pet, you pay a service fee of <strong>5% of the amount paid, including GST</strong>.
+        4.2 <strong>After the Introductory Period,</strong> for each booking a Customer pays through Lyra Pet, you pay a service fee of <strong>5% of the amount paid, including GST, with a minimum of $1.50 per booking</strong>. The fee is never more than half the amount paid.
       </p>
       <p>4.3 The fee is deducted automatically from each payment, as an application fee through Stripe, at the time of payment. You receive the payment less the service fee and Stripe&apos;s fees. Stripe&apos;s fees still apply during the Introductory Period (clause 3.5).</p>
       <p>4.4 Refunds. If a paid booking is refunded in full because:</p>
@@ -39,7 +39,7 @@ export function BusinessTerms({ details, governingState }: { details: LegalDetai
         <li>the Customer cancels before the appointment in line with your cancellation policy,</li>
       </ul>
       <p>then any service fee charged on it is returned to you in full.</p>
-      <p>4.5 No fee on bookings outside the app. There is no fee on appointments you create yourself, or on bookings paid at your salon.</p>
+      <p>4.5 No fee on your own appointments. There is no fee on appointments you create yourself for your own customers. Customers who find you through the Lyra Pet marketplace book and pay through the app.</p>
       <p>4.6 Tax invoices. Each month we provide a tax invoice for the service fees in Manage Payments, with your statement of payments and refunds.</p>
       <p>4.7 Changes to the fee. We may change the fee by giving you at least 30 days&apos; notice. We won&apos;t shorten an Introductory Period that has already started. If you don&apos;t agree to a change, you can stop taking online payments or close your account before the change takes effect.</p>
 

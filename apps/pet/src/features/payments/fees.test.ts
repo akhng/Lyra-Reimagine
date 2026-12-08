@@ -8,7 +8,15 @@ describe("service fee", () => {
     expect(gstIncluded(475)).toBe(43);
     expect(gstIncluded(1100)).toBe(100);
   });
+  it("is at least $1.50, but never more than half the payment", () => {
+    expect(serviceFee(3000)).toBe(150);
+    expect(serviceFee(3100)).toBe(155);
+    expect(serviceFee(250)).toBe(125);
+    expect(serviceFee(100)).toBe(50);
+    expect(serviceFee(1)).toBe(0);
+  });
   it("is nothing at the free-period rate", () => {
+    expect(serviceFee(100, 0)).toBe(0);
     expect(serviceFee(9500, 0)).toBe(0);
     expect(serviceFee(9500, 500)).toBe(475);
   });

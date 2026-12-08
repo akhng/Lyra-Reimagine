@@ -1506,7 +1506,7 @@
     "listing": {
       "saved": "Đã lưu hồ sơ.",
       "listed": "Hiển thị tiệm của tôi trên Lyra Pet",
-      "listedHint": "Chủ thú cưng có thể tìm thấy bạn, xem dịch vụ đặt online được và giá, rồi gửi yêu cầu.",
+      "listedHint": "Chủ thú cưng có thể tìm thấy bạn, xem dịch vụ đặt online được và giá, rồi gửi yêu cầu. Tiệm chỉ hiển thị khi bạn nhận được thanh toán bằng thẻ qua Stripe.",
       "accepting": "Nhận yêu cầu đặt lịch mới",
       "acceptingHint": "Tắt đi để vẫn hiển thị khi đã kín lịch.",
       "headline": "Tiêu đề",
@@ -1519,7 +1519,10 @@
       "biscuit": "Biscuit chó golden",
       "luna": "Luna mèo xám",
       "save": "Lưu hồ sơ"
-    }
+    },
+    "needsStripe": "Khách trả tiền khi đặt lịch qua Lyra Pet, nên tiệm của bạn bị ẩn với chủ thú cưng cho đến khi bạn nhận được thanh toán bằng thẻ.",
+    "connectStripe": "Kết nối Stripe",
+    "askOwnerStripe": "Hãy nhờ chủ tiệm kết nối Stripe."
   },
   "shift": {
     "title": "Bảng ca",
@@ -2022,11 +2025,11 @@
     "free": "Dùng Lyra Pet miễn phí. Không có gói thuê bao.",
     "freeUntil": "Không thu phí dịch vụ đến {date}: {months} tháng đầu trên Lyra Pet được miễn phí.",
     "freeEnded": "{months} tháng miễn phí đầu tiên đã kết thúc vào {date}.",
-    "feeAfter": "Sau đó, phí dịch vụ {percent}% (đã gồm GST) cho lịch đặt trả qua ứng dụng, VD: {fee} cho lần chăm sóc {price}.",
-    "fee": "Phí dịch vụ {percent}% (đã gồm GST) cho lịch đặt trả qua ứng dụng, VD: {fee} cho lần chăm sóc {price}.",
+    "feeAfter": "Sau đó, phí dịch vụ {percent}% (đã gồm GST, tối thiểu {min}) cho lịch đặt trả qua ứng dụng, VD: {fee} cho lần chăm sóc {price}.",
+    "fee": "Phí dịch vụ {percent}% (đã gồm GST, tối thiểu {min}) cho lịch đặt trả qua ứng dụng, VD: {fee} cho lần chăm sóc {price}.",
     "stripeFees": "Phí xử lý thẻ của Stripe do Stripe thu từ tài khoản Stripe của bạn.",
     "refunds": "Nếu bạn từ chối yêu cầu, yêu cầu hết hạn hoặc khách hủy, khách được hoàn tiền đầy đủ và phí dịch vụ được trả lại cho bạn.",
-    "ownBookings": "Lịch hẹn bạn tự đặt hoặc trả tại tiệm không mất phí.",
+    "ownBookings": "Lịch hẹn bạn tự đặt không mất phí.",
     "statement": "Sao kê · {month}",
     "statementMonth": "Tháng sao kê",
     "prevMonth": "Tháng trước",
@@ -2048,7 +2051,8 @@
     "testHeading": "Thanh toán thử",
     "testBody": "Trang này thay cho Stripe trong kiểm thử tự động. Không có tiền thật được chuyển.",
     "paying": "Đang thanh toán…",
-    "payTest": "Thanh toán (thử)"
+    "payTest": "Thanh toán (thử)",
+    "marketplaceNeedsStripe": "Khi bạn nhận được thanh toán bằng thẻ, chủ thú cưng có thể tìm và đặt lịch tại tiệm trên Lyra Pet."
   },
   "closeBiz": {
     "title": "Đóng cửa tiệm",

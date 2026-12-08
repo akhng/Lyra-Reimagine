@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../packages/platform/src/database";
-import { NED, OLIVIA, PAWS, adminClient, newUser, signedIn } from "./helpers";
+import { NED, OLIVIA, PAWS, adminClient, disablePayments, enablePayments, newUser, payRequest, signedIn } from "./helpers";
 
 /**
  * Transformation R4: allocation modes, the shift board, one-winner acceptance,
@@ -38,6 +38,7 @@ const mode = (allocation_mode: "manual" | "open" | "automatic" | "assigned_only"
 async function submit(over: Record<string, unknown> = {}): Promise<string> {
   const r = await owner.rpc("submit_booking_request", { p_slug: "paws-test", p_owner_pet: pet, p_service_ids: [serviceId], p_preferred_start: melbourne(5, "10:00"), p_windows: [], p_notes: "R4 test", ...over } as never);
   if (r.error) throw new Error(r.error.message);
+  await payRequest(r.data as unknown as string);
   return r.data as unknown as string;
 }
 const status = async (id: string) => (await admin.from("booking_requests").select("status, accepted_by, appointment_id, accept_deadline, assigned_groomer_id").eq("id", id).single()).data;
@@ -52,6 +53,7 @@ async function groomer(prefix: string) {
 }
 
 beforeAll(async () => {
+  await enablePayments(PAWS);
   olivia = await signedIn(OLIVIA);
   ned = await signedIn(NED);
   locationId = (await admin.from("locations").select("id").eq("business_id", PAWS).order("created_at").limit(1).single()).data?.id ?? "";
@@ -80,6 +82,7 @@ beforeEach(async () => {
 });
 
 afterAll(async () => {
+  await disablePayments(PAWS);
   await mode("manual");
   await admin.from("booking_policies").update({ groomer_commission_percent: null }).eq("business_id", PAWS);
   await admin.from("booking_requests").delete().eq("business_id", PAWS);

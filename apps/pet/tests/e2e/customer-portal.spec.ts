@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { admin, emailLink, noSeriousViolations, signIn, uniqueEmail, uniqueSlug } from "./helpers";
+import { admin, emailLink, enablePayments, noSeriousViolations, signIn, uniqueEmail, uniqueSlug } from "./helpers";
 
 /**
  * Transformation R3, across roles: a salon lists itself; a pet owner signs up,
@@ -53,6 +53,7 @@ test("a pet owner books through the marketplace and the salon confirms", async (
   // Listed and accepting, but nothing bookable online: pet owners must not be led into a dead end.
   const offline = await salon(info.project.name, { bookableOnline: false, tag: "r3off" });
   await admin().from("marketplace_profiles").insert({ business_id: offline.businessId, listed: true, accepting_requests: true });
+  await enablePayments(offline.businessId);
   const ownerEmail = uniqueEmail("r3-petowner", info.project.name);
   let petOwnerId = "";
   try {
@@ -60,11 +61,17 @@ test("a pet owner books through the marketplace and the salon confirms", async (
     await signIn(page, s.email, PASSWORD);
     await page.goto(`/b/${s.slug}/settings/listing`);
     const main = page.getByRole("main");
+    // Pet owners only see salons that take card payments (ADR 0017).
+    await expect(main.getByText(/Your salon is hidden from pet owners until you can take card payments/)).toBeVisible();
     await main.getByLabel("List my salon on Lyra Pet").check();
     await main.getByLabel("Headline").fill("Calm grooming in Carlton");
     await main.getByRole("button", { name: "Save listing" }).click();
     await expect(main.getByText("Listing saved.")).toBeVisible();
     await noSeriousViolations(page);
+    // The owner connects Stripe (Manage Payments is covered by the payments tests).
+    await enablePayments(s.businessId);
+    await page.reload();
+    await expect(main.getByText(/Your salon is hidden from pet owners/)).toHaveCount(0);
     await signOut(page);
 
     // A pet owner signs up (the default choice), confirms their email and lands in the portal.
@@ -128,7 +135,10 @@ test("a pet owner books through the marketplace and the salon confirms", async (
     await expect(main.getByRole("heading", { name: "Check your request" })).toBeVisible();
     await expect(main.getByText("$95.00").first()).toBeVisible();
     await noSeriousViolations(page);
-    await main.getByRole("button", { name: "Send request" }).click();
+    // Every marketplace booking is paid when it's sent (the test payment provider's checkout).
+    await main.getByRole("button", { name: "Pay $95.00 and send" }).click();
+    await expect(page.getByRole("heading", { name: "Test checkout" })).toBeVisible();
+    await page.getByRole("button", { name: "Pay (test)" }).click();
     await expect(main.getByRole("heading", { name: "Your grooming request has been submitted!" })).toBeVisible();
     await expect(main.getByText("Your appointment is awaiting acceptance by the grooming team.")).toBeVisible();
     // Not an appointment yet.
@@ -154,7 +164,7 @@ test("a pet owner books through the marketplace and the salon confirms", async (
     expect(confirmation.Text).toContain("Hi Sam,");
     expect(confirmation.Text).toContain("has accepted Pippin's grooming request with Olive.");
     expect(confirmation.Text).toContain("Where: Studio, Carlton");
-    expect(confirmation.Text).toContain("Price: $95.00, to pay at the salon");
+    expect(confirmation.Text).toContain("Price: $95.00, paid in the app");
     await signOut(page);
 
     // The owner sees it confirmed.

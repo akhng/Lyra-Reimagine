@@ -1506,7 +1506,7 @@
     "listing": {
       "saved": "Listing saved.",
       "listed": "List my salon on Lyra Pet",
-      "listedHint": "Pet owners can find you, see your online-bookable services and prices, and send requests.",
+      "listedHint": "Pet owners can find you, see your online-bookable services and prices, and send requests. You're shown once you can take card payments through Stripe.",
       "accepting": "Accept new booking requests",
       "acceptingHint": "Turn off to stay listed while you're fully booked.",
       "headline": "Headline",
@@ -1519,7 +1519,10 @@
       "biscuit": "Biscuit the golden retriever",
       "luna": "Luna the grey cat",
       "save": "Save listing"
-    }
+    },
+    "needsStripe": "Your salon is hidden from pet owners until you can take card payments, because customers pay when they book through Lyra Pet.",
+    "connectStripe": "Connect Stripe",
+    "askOwnerStripe": "Ask the business owner to connect Stripe."
   },
   "shift": {
     "title": "Shift board",
@@ -2022,11 +2025,11 @@
     "free": "Using Lyra Pet is free. There's no subscription.",
     "freeUntil": "No service fee until {date}: your first {months} months on Lyra Pet are free.",
     "freeEnded": "Your first {months} months free ended on {date}.",
-    "feeAfter": "After that, a service fee of {percent}% (GST included) on bookings paid through the app, e.g. {fee} on a {price} groom.",
-    "fee": "A service fee of {percent}% (GST included) on bookings paid through the app, e.g. {fee} on a {price} groom.",
+    "feeAfter": "After that, a service fee of {percent}% (GST included, at least {min}) on bookings paid through the app, e.g. {fee} on a {price} groom.",
+    "fee": "A service fee of {percent}% (GST included, at least {min}) on bookings paid through the app, e.g. {fee} on a {price} groom.",
     "stripeFees": "Stripe's card processing fees are charged to your Stripe account by Stripe.",
     "refunds": "If you decline a request, it expires or the customer cancels, the customer is refunded in full and the service fee is returned to you.",
-    "ownBookings": "Appointments you book yourself, or paid at the salon, have no fee.",
+    "ownBookings": "Appointments you book yourself have no fee.",
     "statement": "Statement · {month}",
     "statementMonth": "Statement month",
     "prevMonth": "Previous month",
@@ -2048,7 +2051,8 @@
     "testHeading": "Test checkout",
     "testBody": "This page stands in for Stripe in automated tests. No money moves.",
     "paying": "Paying…",
-    "payTest": "Pay (test)"
+    "payTest": "Pay (test)",
+    "marketplaceNeedsStripe": "Pet owners can find and book your salon on Lyra Pet once you can take card payments."
   },
   "closeBiz": {
     "title": "Close the business",

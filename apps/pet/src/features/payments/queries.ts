@@ -11,6 +11,13 @@ export async function paymentAccount(businessId: string) {
   return { configured: paymentsProvider() !== null, account: data };
 }
 
+/** Whether the business can take card payments through Stripe, which marketplace listing and requests need (ADR 0017). */
+export async function takesCardPayments(businessId: string): Promise<boolean> {
+  const db = await createSupabaseServerClient();
+  const { data } = await db.rpc("payments_enabled", { p_business: businessId });
+  return data === true;
+}
+
 export async function monthPayments(businessId: string, month: string) {
   const db = await createSupabaseServerClient();
   const start = `${month}-01T00:00:00Z`;

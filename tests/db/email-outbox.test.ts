@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../packages/platform/src/database";
-import { NED, OLIVIA, PAWS, adminClient, anonClient, newUser, signedIn } from "./helpers";
+import { NED, OLIVIA, PAWS, adminClient, anonClient, disablePayments, enablePayments, newUser, payRequest, signedIn } from "./helpers";
 
 /**
  * Customer emails: declining a request queues one email (with the reason) in
@@ -35,12 +35,14 @@ async function submit(days: number): Promise<string> {
   const r = await customer.rpc("submit_booking_request", { p_slug: "paws-test", p_owner_pet: pet, p_service_ids: [serviceId], p_preferred_start: melbourne(days, "10:00"), p_windows: [], p_notes: "EM test" } as never);
   if (r.error) throw new Error(r.error.message);
   const id = r.data as unknown as string;
+  await payRequest(id);
   requests.push(id);
   return id;
 }
 const outbox = (id: string) => admin.from("email_outbox").select("kind, status, user_id, data").eq("data->>requestId", id);
 
 beforeAll(async () => {
+  await enablePayments(PAWS);
   olivia = await signedIn(OLIVIA);
   ned = await signedIn(NED);
   groomerMember = (await admin.from("business_members").select("id").eq("business_id", PAWS).eq("user_id", OLIVIA.id).single()).data?.id ?? "";
@@ -54,6 +56,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+  await disablePayments(PAWS);
   await admin.from("email_outbox").delete().eq("user_id", customerId);
   for (const id of requests) await admin.from("booking_requests").delete().eq("id", id);
   await admin.from("appointments").delete().eq("business_id", PAWS).like("customer_notes", "EM%");
@@ -68,7 +71,7 @@ describe("email outbox", () => {
     expect((await olivia.rpc("review_booking_request", { p_id: id, p_action: "reject", p_groomer: null, p_starts_at: null, p_reason: "Fully booked that week" } as never)).error).toBeNull();
     const { data } = await outbox(id);
     expect(data).toHaveLength(1);
-    expect(data?.[0]).toMatchObject({ kind: "request_rejected", status: "pending", user_id: customerId, data: { petName: "Pepper", businessName: "Paws Test Salon", reason: "Fully booked that week", refund: false } });
+    expect(data?.[0]).toMatchObject({ kind: "request_rejected", status: "pending", user_id: customerId, data: { petName: "Pepper", businessName: "Paws Test Salon", reason: "Fully booked that week", refund: true } });
   });
 
   it("queues a confirmation email with where, when, price and the cancellation window when the salon accepts", async () => {
@@ -78,7 +81,7 @@ describe("email outbox", () => {
     expect(r.error).toBeNull();
     const { data } = await outbox(id);
     expect(data).toHaveLength(1);
-    expect(data?.[0]).toMatchObject({ kind: "request_confirmed", status: "pending", user_id: customerId, data: { petName: "Pepper", businessName: "Paws Test Salon", estimateCents: 9000, estimateFrom: false, paid: false } });
+    expect(data?.[0]).toMatchObject({ kind: "request_confirmed", status: "pending", user_id: customerId, data: { petName: "Pepper", businessName: "Paws Test Salon", estimateCents: 9000, estimateFrom: false, paid: true } });
     const d = data?.[0]?.data as { startsAt: string; locationName: string | null; cancellationHours: number };
     expect(Date.parse(d.startsAt)).toBe(Date.parse(start));
     expect(d.locationName).toBeTruthy();

@@ -1506,7 +1506,7 @@
     "listing": {
       "saved": "掲載内容を保存しました。",
       "listed": "サロンを Lyra Pet に掲載する",
-      "listedHint": "飼い主さんがサロンを見つけ、オンライン予約できるメニューと料金を見て、リクエストを送れます。",
+      "listedHint": "飼い主さんがサロンを見つけ、オンライン予約できるメニューと料金を見て、リクエストを送れます。Stripe でカード決済を受けられるようになると表示されます。",
       "accepting": "新しい予約リクエストを受け付ける",
       "acceptingHint": "予約がいっぱいのときはオフにすると、掲載したまま受付を止められます。",
       "headline": "キャッチコピー",
@@ -1519,7 +1519,10 @@
       "biscuit": "ゴールデンレトリバーのビスケット",
       "luna": "グレー猫のルナ",
       "save": "掲載内容を保存"
-    }
+    },
+    "needsStripe": "Lyra Pet ではお客様が予約時に支払うため、カード決済を受けられるようになるまでサロンは飼い主さんに表示されません。",
+    "connectStripe": "Stripe を接続",
+    "askOwnerStripe": "オーナーに Stripe の接続を依頼してください。"
   },
   "shift": {
     "title": "シフトボード",
@@ -2022,11 +2025,11 @@
     "free": "Lyra Pet の利用は無料です。月額料金はありません。",
     "freeUntil": "{date}までサービス料は無料です。Lyra Pet での最初の{months}か月は無料です。",
     "freeEnded": "最初の{months}か月の無料期間は{date}に終了しました。",
-    "feeAfter": "その後は、アプリで支払われた予約に{percent}%（GST込み）のサービス料がかかります。例：{price}のトリミングで{fee}。",
-    "fee": "アプリで支払われた予約に{percent}%（GST込み）のサービス料がかかります。例：{price}のトリミングで{fee}。",
+    "feeAfter": "その後は、アプリで支払われた予約に{percent}%（GST込み、最低{min}）のサービス料がかかります。例：{price}のトリミングで{fee}。",
+    "fee": "アプリで支払われた予約に{percent}%（GST込み、最低{min}）のサービス料がかかります。例：{price}のトリミングで{fee}。",
     "stripeFees": "Stripe のカード決済手数料は Stripe があなたの Stripe アカウントに請求します。",
     "refunds": "リクエストをお断りした場合、期限切れの場合、お客様がキャンセルした場合は、お客様に全額返金され、サービス料も返されます。",
-    "ownBookings": "自分で入れた予約や店頭で支払われた予約には料金がかかりません。",
+    "ownBookings": "自分で入れた予約には料金がかかりません。",
     "statement": "明細 · {month}",
     "statementMonth": "明細の月",
     "prevMonth": "前の月",
@@ -2048,7 +2051,8 @@
     "testHeading": "テスト決済",
     "testBody": "このページは自動テストで Stripe の代わりに使われます。実際のお金は動きません。",
     "paying": "支払い中…",
-    "payTest": "支払う（テスト）"
+    "payTest": "支払う（テスト）",
+    "marketplaceNeedsStripe": "カード決済を受けられるようになると、飼い主さんが Lyra Pet でサロンを見つけて予約できるようになります。"
   },
   "closeBiz": {
     "title": "お店を閉じる",

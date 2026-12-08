@@ -22,11 +22,11 @@ These terms are between [PLATFORM LEGAL NAME] (ABN [ABN]) ("**Lyra Pet**", "**we
 
 ## 3. Online payments
 
-3.1 **Stripe.** To take payments through Lyra Pet, you must open and keep a Stripe account through our Stripe Connect onboarding and accept Stripe's terms ([Stripe Connected Account Agreement](https://stripe.com/au/legal/connect-account)). Stripe, not Lyra Pet, processes payments and pays out to your bank account.
+3.1 **Stripe.** To take payments through Lyra Pet, you must open and keep a Stripe account through our Stripe Connect onboarding and accept Stripe's terms ([Stripe Connected Account Agreement](https://stripe.com/au/legal/connect-account)). Stripe, not Lyra Pet, processes payments and pays out to your bank account. Your salon is shown on the Lyra Pet marketplace, and Customers can send you requests, only while your Stripe account can take card payments. Without Stripe you can still use Lyra Pet, free, for appointments you create yourself. (ADR 0017)
 
 3.2 **Merchant of record.** Payments are made to your Stripe account in your business name. You are the seller and the merchant of record. You are responsible for your prices, the tax invoice or receipt you give the Customer, and for GST on your services.
 
-3.3 **Payment in full at booking.** If you take online payments, Customers pay the full estimated price shown on your listing when they send a request. The request reaches you only after payment succeeds.
+3.3 **Payment in full at booking.** Customers pay the full estimated price shown on your listing when they send a request. The request reaches you only after payment succeeds.
 
 3.4 **Price changes.** If the final price at the appointment differs from the amount paid (for example, extra time for a matted coat), you settle the difference with the Customer directly. Lyra Pet's fee is not charged on amounts settled outside the app.
 
@@ -36,7 +36,7 @@ These terms are between [PLATFORM LEGAL NAME] (ABN [ABN]) ("**Lyra Pet**", "**we
 
 4.1 **Free for your first 3 months.** There is no service fee on bookings paid through Lyra Pet during the first 3 months after you create your business account (the "**Introductory Period**"). It ends 3 calendar months after the date your business account was created; Manage Payments shows the date. The fee for a booking depends on when the Customer pays: payments made during the Introductory Period carry no fee, even if the appointment is later. Each business gets one Introductory Period: a new account opened for the same business doesn't start another. (ADR 0007)
 
-4.2 **After the Introductory Period,** for each booking a Customer pays through Lyra Pet, you pay a service fee of **5% of the amount paid, including GST**.
+4.2 **After the Introductory Period,** for each booking a Customer pays through Lyra Pet, you pay a service fee of **5% of the amount paid, including GST, with a minimum of $1.50 per booking**. The fee is never more than half the amount paid. (ADR 0017)
 
 4.3 The fee is deducted automatically from each payment, as an application fee through Stripe, at the time of payment. You receive the payment less the service fee and Stripe's fees. Stripe's fees still apply during the Introductory Period (clause 3.5).
 
@@ -47,7 +47,7 @@ These terms are between [PLATFORM LEGAL NAME] (ABN [ABN]) ("**Lyra Pet**", "**we
 
 then any service fee charged on it is returned to you in full.
 
-4.5 **No fee on bookings outside the app.** There is no fee on appointments you create yourself, or on bookings paid at your salon.
+4.5 **No fee on your own appointments.** There is no fee on appointments you create yourself for your own customers. Customers who find you through the Lyra Pet marketplace book and pay through the app.
 
 4.6 **Tax invoices.** Each month we provide a tax invoice for the service fees in Manage Payments, with your statement of payments and refunds.
 
@@ -67,7 +67,7 @@ then any service fee charged on it is returned to you in full.
 
 6.2 You will comply with applicable laws, including the Australian Consumer Law, the Privacy Act 1988 (Cth) where it applies to you, animal welfare laws, and the Spam Act 2003 (Cth) for marketing messages.
 
-6.3 You won't use Lyra Pet to take bookings off the platform to avoid the service fee for Customers who found you through the Lyra Pet marketplace. [Optional; consider whether to include.]
+6.3 You won't use Lyra Pet to take bookings off the platform to avoid the service fee for Customers who found you through the Lyra Pet marketplace.
 
 ## 6A. Messages with customers
 

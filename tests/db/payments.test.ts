@@ -71,12 +71,23 @@ afterAll(async () => {
   for (const id of created) await admin.auth.admin.deleteUser(id);
 });
 
-describe("without Stripe connected", () => {
-  it("routes requests as before (pay at the salon, no fee)", async () => {
-    const id = await submit(5);
-    expect(await reqStatus(id)).toBe("awaiting_review");
-    expect((await owner.rpc("record_checkout", { p_request: id, p_session: "cs_test_a", p_fee_bps: 500 })).error?.message).toBe("not_payable");
-    await admin.from("booking_requests").update({ status: "cancelled" }).eq("id", id);
+describe("without Stripe connected (ADR 0017)", () => {
+  it("keeps the salon off the marketplace and refuses customer requests", async () => {
+    const listings = (await other.rpc("marketplace_listings")).data as Array<{ slug: string }>;
+    expect(listings.map((l) => l.slug)).not.toContain("paws-test");
+    expect((await other.rpc("marketplace_listing", { p_slug: "paws-test" })).data).toBeNull();
+    const r = await owner.rpc("submit_booking_request", { p_slug: "paws-test", p_owner_pet: pet, p_service_ids: [serviceId], p_preferred_start: melbourne(5, "10:00"), p_windows: [], p_notes: "" } as never);
+    expect(r.error?.message).toBe("not_accepting");
+    expect((await admin.from("booking_requests").select("id").eq("requester_id", ownerId)).data).toEqual([]);
+  });
+
+  it("drops a salon that turns payments off, and lists it again when they're back on", async () => {
+    await admin.rpc("sync_payment_account", { p_business: PAWS, p_account: "acct_test123", p_charges: true, p_payouts: true, p_details: true });
+    expect(((await other.rpc("marketplace_listings")).data as Array<{ slug: string }>).map((l) => l.slug)).toContain("paws-test");
+    expect((await other.rpc("marketplace_listing", { p_slug: "paws-test" })).data).not.toBeNull();
+    await admin.rpc("sync_payment_account", { p_business: PAWS, p_account: "acct_test123", p_charges: false, p_payouts: false, p_details: true });
+    expect(((await other.rpc("marketplace_listings")).data as Array<{ slug: string }>).map((l) => l.slug)).not.toContain("paws-test");
+    await admin.from("payment_accounts").delete().eq("business_id", PAWS);
   });
 });
 
@@ -148,6 +159,32 @@ describe("with Stripe connected", () => {
       { stripe_checkout_session_id: "cs_test_e2", status: "paid", refund_reason: null },
     ]);
     expect(await reqStatus(id)).toBe("awaiting_review");
+  });
+});
+
+describe("minimum service fee (ADR 0017)", () => {
+  it("is 5% with a $1.50 minimum, never more than half the payment, and nothing in the free period", async () => {
+    const fee = async (amount: number, bps: number) => (await owner.rpc("service_fee_cents", { p_amount: amount, p_bps: bps })).data;
+    expect(await fee(9500, 500)).toBe(475);
+    expect(await fee(3000, 500)).toBe(150);
+    expect(await fee(2000, 500)).toBe(150);
+    expect(await fee(250, 500)).toBe(125);
+    expect(await fee(100, 500)).toBe(50);
+    expect(await fee(2000, 0)).toBe(0);
+  });
+
+  it("records the minimum on a cheap booking", async () => {
+    const cheap = (await admin.from("services").insert({ business_id: PAWS, name: "Pay Nail trim", duration_minutes: 15, base_price_cents: 2000, bookable_online: true }).select("id").single()).data?.id ?? "";
+    try {
+      const r = await owner.rpc("submit_booking_request", { p_slug: "paws-test", p_owner_pet: pet, p_service_ids: [cheap], p_preferred_start: melbourne(14, "10:00"), p_windows: [], p_notes: "" } as never);
+      expect(r.error).toBeNull();
+      const id = r.data as unknown as string;
+      expect((await owner.rpc("record_checkout", { p_request: id, p_session: "cs_test_min", p_fee_bps: 500 })).error).toBeNull();
+      expect(await payment(id)).toMatchObject({ status: "pending", amount_cents: 2000, fee_cents: 150 });
+      await admin.from("booking_requests").delete().eq("id", id);
+    } finally {
+      await admin.from("services").delete().eq("id", cheap);
+    }
   });
 });
 

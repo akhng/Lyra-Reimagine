@@ -1423,6 +1423,9 @@ isOneToOne: false
 "service_fee_bps":
 { Args: { "p_business": string }; Returns: number
                            },
+"service_fee_cents":
+{ Args: { "p_amount": number,"p_bps": number }; Returns: number
+                           },
 "service_price_for":
 { Args: { "p_breed": string,"p_service": string,"p_size": string }; Returns: number
                            },
